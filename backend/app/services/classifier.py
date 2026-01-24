@@ -40,13 +40,28 @@ class Classifier:
             )
         else:
             # Fallback for unknown ingredients
-            # In a real system, this is where we might ask an AI for explanation
-            # For now, return UNKNOWN
+            # Use AI to analyze
+            print(f"Ingredient '{normalized_name}' not in DB. Calling AI...")
+            from app.services.ai_service import AIService
+            ai_service = AIService()
+            ai_data = ai_service.analyze_ingredient(normalized_name)
+            
+            if ai_data:
+                return Ingredient(
+                    name=normalized_name,
+                    confidence=0.8, # AI is usually reliable but less than DB
+                    category=Category(ai_data.get("category", "unknown")),
+                    is_sugar=ai_data.get("is_sugar", False),
+                    sugar_severity=SugarSeverity(ai_data.get("sugar_severity", "none")),
+                    description=ai_data.get("description", "Analyzed by AI")
+                )
+            
+            # If AI fails, return original Unknown
             return Ingredient(
                 name=normalized_name,
                 confidence=0.0,
                 category=Category.UNKNOWN,
                 is_sugar=False,
                 sugar_severity=SugarSeverity.NONE,
-                description="Unknown ingredient - check manually or use AI analysis."
+                description="Unknown ingredient - check manually."
             )
