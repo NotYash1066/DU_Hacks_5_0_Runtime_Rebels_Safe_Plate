@@ -1,8 +1,17 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from app.models.schemas import AnalysisRequest, AnalysisResponse
 from app.services.analysis_orchestrator import AnalysisOrchestrator
 
 app = FastAPI(title="Safe-Plate API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 orchestrator = AnalysisOrchestrator()
 

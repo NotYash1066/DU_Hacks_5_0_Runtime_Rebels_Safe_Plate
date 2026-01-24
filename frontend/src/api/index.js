@@ -1,76 +1,64 @@
 /**
  * API Integration Layer
- * Centralized module for all backend API calls
+ * Connects to Safe Plate Analysis Backend
  */
 
-const API_BASE_URL = '/api';
+const API_BASE_URL = 'http://localhost:8000'; // Direct URL since we might need to handle CORS directly or proxy
 
 /**
  * Generic fetch wrapper with error handling
  */
 async function fetchApi(endpoint, options = {}) {
-  const url = `${API_BASE_URL}${endpoint}`;
-  
+  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+
   const defaultOptions = {
     headers: {
       'Content-Type': 'application/json',
     },
   };
 
-  const response = await fetch(url, { ...defaultOptions, ...options });
+  try {
+    const response = await fetch(url, { ...defaultOptions, ...options });
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail || `API Error: ${response.status}`);
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.detail || `API Error: ${response.status}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    console.error('API Call Failed:', error);
+    throw error;
   }
-
-  return response.json();
 }
 
 /**
  * Health check - verify backend is running
  */
 export async function checkHealth() {
-  return fetchApi('/health');
+  return fetchApi('/');
 }
 
 /**
- * Get all items
+ * Analyze ingredients from text or image
+ * @param {Object} data - { text, image_base64, user_restrictions }
  */
-export async function getItems() {
-  return fetchApi('/items');
-}
-
-/**
- * Create a new item
- */
-export async function createItem(item) {
-  return fetchApi('/items', {
+export async function analyzeIngredients(data) {
+  return fetchApi('/analyze', {
     method: 'POST',
-    body: JSON.stringify(item),
+    body: JSON.stringify(data),
   });
 }
 
 /**
- * Get a specific item by ID
+ * Get analysis history
  */
-export async function getItem(id) {
-  return fetchApi(`/items/${id}`);
-}
-
-/**
- * Delete an item by ID
- */
-export async function deleteItem(id) {
-  return fetchApi(`/items/${id}`, {
-    method: 'DELETE',
-  });
+export async function getHistory() {
+  return fetchApi('/history');
 }
 
 export default {
   checkHealth,
-  getItems,
-  createItem,
-  getItem,
-  deleteItem,
+  analyzeIngredients,
+  getHistory,
 };
