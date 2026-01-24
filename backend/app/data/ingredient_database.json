@@ -1,0 +1,56 @@
+{
+    "sugar": {
+        "category": "red",
+        "is_sugar": true,
+        "sugar_severity": "high",
+        "description": "Added sugar associated with health risks."
+    },
+    "high fructose corn syrup": {
+        "category": "red",
+        "is_sugar": true,
+        "sugar_severity": "high",
+        "description": "Highly processed sugar."
+    },
+    "water": {
+        "category": "green",
+        "is_sugar": false,
+        "description": "Essential for hydration."
+    },
+    "salt": {
+        "category": "yellow",
+        "is_sugar": false,
+        "description": "Sodium needed in moderation."
+    },
+    "spinach": {
+        "category": "green",
+        "is_sugar": false,
+        "description": "Leafy green vegetable."
+    },
+    "dextrose": {
+        "category": "red",
+        "is_sugar": true,
+        "sugar_severity": "high",
+        "description": "Simple sugar."
+    },
+    "agave nectar": {
+        "category": "yellow",
+        "is_sugar": true,
+        "sugar_severity": "medium",
+        "description": "Natural sweetener."
+    },
+    "aspartame": {
+        "category": "yellow",
+        "is_sugar": false,
+        "description": "Artificial sweetener."
+    },
+    "peanuts": {
+        "category": "yellow",
+        "is_sugar": false,
+        "description": "Common allergen."
+    },
+    "milk": {
+        "category": "green",
+        "is_sugar": false,
+        "description": "Source of calcium."
+    }
+}
