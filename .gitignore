@@ -1,2 +1,4 @@
 /conductor
 /.kiro
+*.pyc
+/.vscode

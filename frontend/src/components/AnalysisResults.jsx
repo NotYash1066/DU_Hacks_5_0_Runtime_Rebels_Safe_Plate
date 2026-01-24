@@ -61,7 +61,7 @@ function IngredientCard({ ingredient }) {
     );
 }
 
-export function AnalysisResults({ results, onReset }) {
+export function AnalysisResults({ results, onReset, isHistoryView = false }) {
     const { health_score, ingredients, sugar_count, banned_ingredients } = results;
 
     return (
@@ -108,7 +108,18 @@ export function AnalysisResults({ results, onReset }) {
 
             <div className="flex items-center justify-between pt-4">
                 <h3 className="text-xl font-bold text-white">Ingredient Breakdown</h3>
-                <Button variant="ghost" onClick={onReset} className="text-sm">Analyze Another</Button>
+                <div className="flex items-center gap-2">
+                    {isHistoryView && (
+                        <Button variant="ghost" onClick={onReset} className="text-sm">
+                            Back to History
+                        </Button>
+                    )}
+                    {!isHistoryView && (
+                        <Button variant="ghost" onClick={onReset} className="text-sm">
+                            Analyze Another
+                        </Button>
+                    )}
+                </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3">
@@ -118,8 +129,12 @@ export function AnalysisResults({ results, onReset }) {
             </div>
 
             <div className="pt-8 flex justify-center">
-                <Button onClick={onReset} variant="secondary" className="w-full md:w-auto min-w-[200px]">
-                    Start New Analysis
+                <Button 
+                    onClick={onReset} 
+                    variant="secondary" 
+                    className="w-full md:w-auto min-w-[200px]"
+                >
+                    {isHistoryView ? 'Back to History' : 'Start New Analysis'}
                 </Button>
             </div>
         </div>

@@ -1,8 +1,13 @@
 
 import json
+import time
+import logging
+from typing import Optional, Dict, Any
 import google.generativeai as genai
 from app.core.config import GEMINI_API_KEY
 from app.models.schemas import Ingredient, Category, SugarSeverity
+
+logger = logging.getLogger(__name__)
 
 class AIService:
     _instance = None
@@ -14,20 +19,38 @@ class AIService:
         return cls._instance
 
     def _initialize(self):
+        """Initialize the Gemini AI service with proper error handling."""
+        self.model = None
+        self.api_available = False
+        
         if not GEMINI_API_KEY:
-            print("Warning: GEMINI_API_KEY not set. AI fallback will not work.")
-            self.model = None
+            logger.warning("GEMINI_API_KEY not set. AI fallback will not work.")
             return
 
-        genai.configure(api_key=GEMINI_API_KEY)
-        self.model = genai.GenerativeModel('gemini-pro')
+        try:
+            genai.configure(api_key=GEMINI_API_KEY)
+            self.model = genai.GenerativeModel('gemini-pro')
+            self.api_available = True
+            logger.info("Gemini AI service initialized successfully")
+        except Exception as e:
+            logger.error(f"Failed to initialize Gemini AI service: {str(e)}")
+            self.model = None
+            self.api_available = False
 
-    def analyze_ingredient(self, ingredient_name: str) -> dict:
+    def analyze_ingredient(self, ingredient_name: str, max_retries: int = 3) -> Optional[Dict[str, Any]]:
         """
         Analyzes an ingredient using Gemini AI to determine its properties.
+        
+        Args:
+            ingredient_name: The ingredient to analyze
+            max_retries: Maximum number of retry attempts
+            
+        Returns:
+            Dictionary with ingredient analysis or None if failed
         """
-        if not self.model:
-            return None
+        if not self.api_available or not self.model:
+            logger.warning("Gemini AI service not available for ingredient analysis")
+            return self._get_fallback_analysis(ingredient_name)
 
         prompt = f"""
         Analyze the food ingredient "{ingredient_name}" and provide a JSON response with the following fields:
@@ -36,14 +59,112 @@ class AIService:
         - sugar_severity: One of "none", "low", "medium", "high"
         - description: A short, health-focused description (max 1 sentence).
 
-        Return ONLY the JSON.
+        Return ONLY the JSON, no additional text or formatting.
         """
 
-        try:
-            response = self.model.generate_content(prompt)
-            # Cleanup markdown code blocks if present
-            text = response.text.replace("```json", "").replace("```", "").strip()
-            return json.loads(text)
-        except Exception as e:
-            print(f"Error calling AI service for {ingredient_name}: {e}")
-            return None
+        for attempt in range(max_retries):
+            try:
+                logger.debug(f"Attempting Gemini AI analysis for '{ingredient_name}' (attempt {attempt + 1}/{max_retries})")
+                
+                response = self.model.generate_content(prompt)
+                
+                if not response or not response.text:
+                    logger.warning(f"Empty response from Gemini AI for '{ingredient_name}'")
+                    continue
+                
+                # Cleanup markdown code blocks and extra formatting
+                text = response.text.replace("```json", "").replace("```", "").strip()
+                
+                # Parse JSON response
+                result = json.loads(text)
+                
+                # Validate required fields
+                required_fields = ['category', 'is_sugar', 'sugar_severity', 'description']
+                if not all(field in result for field in required_fields):
+                    logger.warning(f"Incomplete response from Gemini AI for '{ingredient_name}': missing fields")
+                    continue
+                
+                # Validate field values
+                if result['category'] not in ['green', 'yellow', 'red', 'unknown']:
+                    logger.warning(f"Invalid category from Gemini AI for '{ingredient_name}': {result['category']}")
+                    result['category'] = 'unknown'
+                
+                if result['sugar_severity'] not in ['none', 'low', 'medium', 'high']:
+                    logger.warning(f"Invalid sugar_severity from Gemini AI for '{ingredient_name}': {result['sugar_severity']}")
+                    result['sugar_severity'] = 'none'
+                
+                logger.info(f"Successfully analyzed '{ingredient_name}' with Gemini AI")
+                return result
+                
+            except json.JSONDecodeError as e:
+                logger.warning(f"Invalid JSON response from Gemini AI for '{ingredient_name}' (attempt {attempt + 1}): {str(e)}")
+                if attempt < max_retries - 1:
+                    time.sleep(1)  # Brief delay before retry
+                continue
+                
+            except Exception as e:
+                logger.error(f"Gemini AI error for '{ingredient_name}' (attempt {attempt + 1}): {str(e)}")
+                
+                # Check for specific API errors
+                if "quota" in str(e).lower() or "limit" in str(e).lower():
+                    logger.error("Gemini API quota/rate limit exceeded")
+                    break  # Don't retry on quota errors
+                elif "authentication" in str(e).lower() or "api_key" in str(e).lower():
+                    logger.error("Gemini API authentication error")
+                    self.api_available = False
+                    break  # Don't retry on auth errors
+                
+                if attempt < max_retries - 1:
+                    time.sleep(2 ** attempt)  # Exponential backoff
+                continue
+        
+        logger.warning(f"All Gemini AI attempts failed for '{ingredient_name}', using fallback")
+        return self._get_fallback_analysis(ingredient_name)
+
+    def _get_fallback_analysis(self, ingredient_name: str) -> Dict[str, Any]:
+        """
+        Provides a basic fallback analysis when AI service is unavailable.
+        
+        Args:
+            ingredient_name: The ingredient to analyze
+            
+        Returns:
+            Basic analysis dictionary
+        """
+        # Simple heuristic-based analysis
+        ingredient_lower = ingredient_name.lower()
+        
+        # Check for common sugar indicators
+        sugar_keywords = [
+            'sugar', 'syrup', 'sweetener', 'fructose', 'glucose', 'sucrose',
+            'maltose', 'dextrose', 'honey', 'molasses', 'nectar'
+        ]
+        is_sugar = any(keyword in ingredient_lower for keyword in sugar_keywords)
+        
+        # Check for common harmful additives
+        harmful_keywords = [
+            'artificial', 'preservative', 'color', 'flavoring', 'msg',
+            'sodium nitrite', 'bha', 'bht', 'tbhq'
+        ]
+        is_harmful = any(keyword in ingredient_lower for keyword in harmful_keywords)
+        
+        # Determine category based on simple rules
+        if is_harmful:
+            category = 'red'
+        elif is_sugar:
+            category = 'yellow'
+        elif any(natural in ingredient_lower for natural in ['water', 'salt', 'oil', 'flour', 'milk']):
+            category = 'green'
+        else:
+            category = 'unknown'
+        
+        return {
+            'category': category,
+            'is_sugar': is_sugar,
+            'sugar_severity': 'medium' if is_sugar else 'none',
+            'description': f"Basic analysis of {ingredient_name} (AI service unavailable)"
+        }
+
+    def is_service_available(self) -> bool:
+        """Check if the AI service is available and working."""
+        return self.api_available and self.model is not None

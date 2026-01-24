@@ -3,54 +3,574 @@
         "category": "red",
         "is_sugar": true,
         "sugar_severity": "high",
-        "description": "Added sugar associated with health risks."
+        "purpose": "Sweetening agent",
+        "health_impact": "Linked to obesity, diabetes, and tooth decay when consumed in excess",
+        "explanation": "Refined sugar that provides empty calories with no nutritional value",
+        "e_number": null,
+        "aliases": ["sucrose", "table sugar", "cane sugar", "beet sugar"]
     },
     "high fructose corn syrup": {
         "category": "red",
         "is_sugar": true,
         "sugar_severity": "high",
-        "description": "Highly processed sugar."
+        "purpose": "Sweetening agent and preservative",
+        "health_impact": "Associated with increased risk of obesity, diabetes, and metabolic syndrome",
+        "explanation": "Highly processed liquid sweetener made from corn starch",
+        "e_number": null,
+        "aliases": ["HFCS", "corn syrup", "glucose-fructose syrup"]
     },
     "water": {
         "category": "green",
         "is_sugar": false,
-        "description": "Essential for hydration."
+        "purpose": "Hydration and texture",
+        "health_impact": "Essential for life and bodily functions",
+        "explanation": "Pure water used as a base ingredient in many food products",
+        "e_number": null,
+        "aliases": ["H2O", "aqua", "purified water"]
     },
     "salt": {
         "category": "yellow",
         "is_sugar": false,
-        "description": "Sodium needed in moderation."
+        "purpose": "Flavor enhancer and preservative",
+        "health_impact": "Necessary in small amounts but excess intake linked to high blood pressure",
+        "explanation": "Sodium chloride used for taste and food preservation",
+        "e_number": null,
+        "aliases": ["sodium chloride", "table salt", "sea salt"]
     },
     "spinach": {
         "category": "green",
         "is_sugar": false,
-        "description": "Leafy green vegetable."
+        "purpose": "Nutritional ingredient",
+        "health_impact": "Rich in vitamins, minerals, and antioxidants",
+        "explanation": "Leafy green vegetable high in iron, folate, and vitamin K",
+        "e_number": null,
+        "aliases": ["spinacia oleracea", "baby spinach"]
     },
     "dextrose": {
         "category": "red",
         "is_sugar": true,
         "sugar_severity": "high",
-        "description": "Simple sugar."
+        "purpose": "Sweetening agent and energy source",
+        "health_impact": "Rapidly absorbed sugar that can cause blood sugar spikes",
+        "explanation": "Simple sugar identical to glucose, quickly absorbed by the body",
+        "e_number": null,
+        "aliases": ["glucose", "grape sugar", "corn sugar"]
     },
     "agave nectar": {
         "category": "yellow",
         "is_sugar": true,
         "sugar_severity": "medium",
-        "description": "Natural sweetener."
+        "purpose": "Natural sweetening agent",
+        "health_impact": "High in fructose which may stress the liver when consumed in large amounts",
+        "explanation": "Natural sweetener extracted from agave plants",
+        "e_number": null,
+        "aliases": ["agave syrup", "blue agave nectar"]
     },
     "aspartame": {
         "category": "yellow",
         "is_sugar": false,
-        "description": "Artificial sweetener."
+        "purpose": "Artificial sweetening agent",
+        "health_impact": "Generally recognized as safe but may cause headaches in sensitive individuals",
+        "explanation": "Low-calorie artificial sweetener about 200 times sweeter than sugar",
+        "e_number": "E951",
+        "aliases": ["NutraSweet", "Equal", "APM"]
     },
     "peanuts": {
         "category": "yellow",
         "is_sugar": false,
-        "description": "Common allergen."
+        "purpose": "Protein source and flavoring",
+        "health_impact": "Nutritious but major allergen that can cause severe reactions",
+        "explanation": "Legume rich in protein and healthy fats but common allergen",
+        "e_number": null,
+        "aliases": ["groundnuts", "arachis hypogaea", "monkey nuts"]
     },
     "milk": {
         "category": "green",
         "is_sugar": false,
-        "description": "Source of calcium."
+        "purpose": "Protein and calcium source",
+        "health_impact": "Good source of calcium and protein but may cause issues for lactose intolerant individuals",
+        "explanation": "Dairy product rich in calcium, protein, and vitamins",
+        "e_number": null,
+        "aliases": ["dairy milk", "cow's milk", "whole milk"]
+    },
+    "maltose": {
+        "category": "red",
+        "is_sugar": true,
+        "sugar_severity": "high",
+        "purpose": "Sweetening agent",
+        "health_impact": "Simple sugar that rapidly increases blood glucose levels",
+        "explanation": "Disaccharide sugar made of two glucose molecules",
+        "e_number": null,
+        "aliases": ["malt sugar", "maltobiose"]
+    },
+    "fructose": {
+        "category": "red",
+        "is_sugar": true,
+        "sugar_severity": "high",
+        "purpose": "Sweetening agent",
+        "health_impact": "Processed differently than glucose and may contribute to fatty liver disease",
+        "explanation": "Simple sugar found naturally in fruits but problematic when isolated",
+        "e_number": null,
+        "aliases": ["fruit sugar", "levulose"]
+    },
+    "corn syrup": {
+        "category": "red",
+        "is_sugar": true,
+        "sugar_severity": "high",
+        "purpose": "Sweetening agent and texture modifier",
+        "health_impact": "Highly processed sugar that contributes to obesity and diabetes risk",
+        "explanation": "Liquid sweetener made from corn starch",
+        "e_number": null,
+        "aliases": ["glucose syrup", "light corn syrup"]
+    },
+    "sucralose": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Artificial sweetening agent",
+        "health_impact": "Generally safe but may affect gut bacteria in some people",
+        "explanation": "Artificial sweetener about 600 times sweeter than sugar",
+        "e_number": "E955",
+        "aliases": ["Splenda", "trichlorogalactosucrose"]
+    },
+    "monosodium glutamate": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Flavor enhancer",
+        "health_impact": "Generally safe but may cause headaches or nausea in sensitive individuals",
+        "explanation": "Sodium salt of glutamic acid used to enhance umami flavor",
+        "e_number": "E621",
+        "aliases": ["MSG", "sodium glutamate", "glutamic acid"]
+    },
+    "sodium benzoate": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Preservative",
+        "health_impact": "Generally safe but may form benzene when combined with vitamin C",
+        "explanation": "Preservative that prevents bacterial and fungal growth",
+        "e_number": "E211",
+        "aliases": ["benzoate of soda"]
+    },
+    "potassium sorbate": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Preservative",
+        "health_impact": "Generally recognized as safe with minimal health concerns",
+        "explanation": "Mild preservative that prevents mold and yeast growth",
+        "e_number": "E202",
+        "aliases": ["sorbic acid potassium salt"]
+    },
+    "citric acid": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Preservative and flavor enhancer",
+        "health_impact": "Natural acid that is generally safe and may have antioxidant properties",
+        "explanation": "Natural acid found in citrus fruits, used as preservative",
+        "e_number": "E330",
+        "aliases": ["lemon acid"]
+    },
+    "ascorbic acid": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Antioxidant and vitamin supplement",
+        "health_impact": "Essential vitamin C that supports immune function",
+        "explanation": "Vitamin C used as antioxidant and nutritional supplement",
+        "e_number": "E300",
+        "aliases": ["vitamin C", "L-ascorbic acid"]
+    },
+    "tocopherols": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Antioxidant and vitamin supplement",
+        "health_impact": "Natural vitamin E with antioxidant benefits",
+        "explanation": "Natural vitamin E compounds that prevent rancidity",
+        "e_number": "E306",
+        "aliases": ["vitamin E", "mixed tocopherols"]
+    },
+    "lecithin": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Emulsifier",
+        "health_impact": "Natural emulsifier that may support brain health",
+        "explanation": "Natural emulsifier derived from soybeans or sunflowers",
+        "e_number": "E322",
+        "aliases": ["soy lecithin", "sunflower lecithin"]
+    },
+    "carrageenan": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Thickening agent",
+        "health_impact": "May cause digestive inflammation in sensitive individuals",
+        "explanation": "Seaweed extract used as thickener and stabilizer",
+        "e_number": "E407",
+        "aliases": ["irish moss extract"]
+    },
+    "xanthan gum": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Thickening and stabilizing agent",
+        "health_impact": "Generally safe fiber that may aid digestion",
+        "explanation": "Fermented polysaccharide used as thickener",
+        "e_number": "E415",
+        "aliases": ["xanthomonas gum"]
+    },
+    "guar gum": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Thickening agent",
+        "health_impact": "Soluble fiber that may help lower cholesterol",
+        "explanation": "Natural fiber from guar beans used as thickener",
+        "e_number": "E412",
+        "aliases": ["guaran"]
+    },
+    "pectin": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Gelling agent",
+        "health_impact": "Natural fiber that may help lower cholesterol",
+        "explanation": "Natural fiber found in fruits, used as gelling agent",
+        "e_number": "E440",
+        "aliases": ["fruit pectin"]
+    },
+    "gellan gum": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Stabilizer and thickener",
+        "health_impact": "Generally safe with no known adverse effects",
+        "explanation": "Microbial polysaccharide used as stabilizer",
+        "e_number": "E418",
+        "aliases": []
+    },
+    "calcium carbonate": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Calcium supplement and anti-caking agent",
+        "health_impact": "Provides beneficial calcium for bone health",
+        "explanation": "Natural mineral used as calcium supplement",
+        "e_number": "E170",
+        "aliases": ["chalk", "limestone"]
+    },
+    "iron": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Mineral supplement",
+        "health_impact": "Essential mineral that prevents anemia",
+        "explanation": "Essential mineral added to prevent iron deficiency",
+        "e_number": null,
+        "aliases": ["ferrous sulfate", "iron sulfate"]
+    },
+    "zinc oxide": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Mineral supplement",
+        "health_impact": "Essential mineral that supports immune function",
+        "explanation": "Zinc compound used as nutritional supplement",
+        "e_number": null,
+        "aliases": ["zinc"]
+    },
+    "thiamine": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that supports nervous system",
+        "explanation": "Vitamin B1 added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["vitamin B1", "thiamine mononitrate"]
+    },
+    "riboflavin": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that supports energy metabolism",
+        "explanation": "Vitamin B2 added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["vitamin B2"]
+    },
+    "niacin": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that supports heart health",
+        "explanation": "Vitamin B3 added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["vitamin B3", "nicotinic acid"]
+    },
+    "folic acid": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that prevents birth defects",
+        "explanation": "Synthetic form of folate added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["folate", "vitamin B9"]
+    },
+    "cyanocobalamin": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that supports nerve function",
+        "explanation": "Synthetic form of vitamin B12 added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["vitamin B12"]
+    },
+    "pyridoxine": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that supports brain development",
+        "explanation": "Vitamin B6 added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["vitamin B6"]
+    },
+    "biotin": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that supports hair and nail health",
+        "explanation": "Vitamin B7 added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["vitamin B7", "vitamin H"]
+    },
+    "pantothenic acid": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Vitamin supplement",
+        "health_impact": "Essential B vitamin that supports energy metabolism",
+        "explanation": "Vitamin B5 added for nutritional fortification",
+        "e_number": null,
+        "aliases": ["vitamin B5"]
+    },
+    "red dye 40": {
+        "category": "red",
+        "is_sugar": false,
+        "purpose": "Artificial coloring",
+        "health_impact": "May cause hyperactivity in children and allergic reactions",
+        "explanation": "Synthetic red food coloring derived from petroleum",
+        "e_number": "E129",
+        "aliases": ["allura red AC", "FD&C red no. 40"]
+    },
+    "yellow dye 5": {
+        "category": "red",
+        "is_sugar": false,
+        "purpose": "Artificial coloring",
+        "health_impact": "May cause hyperactivity and allergic reactions, especially in children",
+        "explanation": "Synthetic yellow food coloring that requires warning labels in EU",
+        "e_number": "E102",
+        "aliases": ["tartrazine", "FD&C yellow no. 5"]
+    },
+    "blue dye 1": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Artificial coloring",
+        "health_impact": "Generally safe but may cause allergic reactions in sensitive individuals",
+        "explanation": "Synthetic blue food coloring",
+        "e_number": "E133",
+        "aliases": ["brilliant blue FCF", "FD&C blue no. 1"]
+    },
+    "caramel color": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Natural coloring",
+        "health_impact": "Some types may contain potentially carcinogenic compounds",
+        "explanation": "Brown coloring made by heating sugars, some types contain 4-MEI",
+        "e_number": "E150",
+        "aliases": ["caramel coloring"]
+    },
+    "annatto": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Natural coloring",
+        "health_impact": "Natural coloring with no known adverse effects",
+        "explanation": "Natural orange-red coloring from annatto seeds",
+        "e_number": "E160b",
+        "aliases": ["bixin", "norbixin"]
+    },
+    "turmeric": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Natural coloring and spice",
+        "health_impact": "Anti-inflammatory spice with potential health benefits",
+        "explanation": "Natural yellow spice with antioxidant properties",
+        "e_number": "E100",
+        "aliases": ["curcumin"]
+    },
+    "paprika extract": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Natural coloring and flavoring",
+        "health_impact": "Natural coloring with antioxidant properties",
+        "explanation": "Natural red coloring extracted from paprika peppers",
+        "e_number": "E160c",
+        "aliases": ["capsanthin", "capsorubin"]
+    },
+    "beta carotene": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Natural coloring and vitamin supplement",
+        "health_impact": "Precursor to vitamin A with antioxidant benefits",
+        "explanation": "Natural orange pigment that converts to vitamin A",
+        "e_number": "E160a",
+        "aliases": ["provitamin A"]
+    },
+    "bht": {
+        "category": "red",
+        "is_sugar": false,
+        "purpose": "Antioxidant preservative",
+        "health_impact": "Potential endocrine disruptor and may be carcinogenic",
+        "explanation": "Synthetic antioxidant that prevents rancidity but has safety concerns",
+        "e_number": "E321",
+        "aliases": ["butylated hydroxytoluene"]
+    },
+    "bha": {
+        "category": "red",
+        "is_sugar": false,
+        "purpose": "Antioxidant preservative",
+        "health_impact": "Possible carcinogen and endocrine disruptor",
+        "explanation": "Synthetic antioxidant with potential cancer-causing properties",
+        "e_number": "E320",
+        "aliases": ["butylated hydroxyanisole"]
+    },
+    "tbhq": {
+        "category": "red",
+        "is_sugar": false,
+        "purpose": "Antioxidant preservative",
+        "health_impact": "May cause nausea and ringing in ears at high doses",
+        "explanation": "Synthetic antioxidant derived from petroleum",
+        "e_number": null,
+        "aliases": ["tertiary butylhydroquinone"]
+    },
+    "sodium nitrite": {
+        "category": "red",
+        "is_sugar": false,
+        "purpose": "Preservative and color fixative",
+        "health_impact": "May form carcinogenic nitrosamines when heated",
+        "explanation": "Preservative used in processed meats that may form cancer-causing compounds",
+        "e_number": "E250",
+        "aliases": ["sodium nitrite"]
+    },
+    "sodium nitrate": {
+        "category": "red",
+        "is_sugar": false,
+        "purpose": "Preservative",
+        "health_impact": "Converts to nitrite and may form carcinogenic compounds",
+        "explanation": "Preservative that converts to potentially harmful nitrite",
+        "e_number": "E251",
+        "aliases": ["chile saltpeter"]
+    },
+    "propyl gallate": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Antioxidant preservative",
+        "health_impact": "May cause stomach irritation and allergic reactions",
+        "explanation": "Synthetic antioxidant that may cause digestive issues",
+        "e_number": "E310",
+        "aliases": []
+    },
+    "sulfur dioxide": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Preservative and bleaching agent",
+        "health_impact": "May trigger asthma attacks and allergic reactions",
+        "explanation": "Preservative that can cause respiratory problems in sensitive individuals",
+        "e_number": "E220",
+        "aliases": ["sulfite"]
+    },
+    "calcium propionate": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Mold inhibitor",
+        "health_impact": "Generally safe with no known adverse effects",
+        "explanation": "Natural preservative that prevents mold growth in baked goods",
+        "e_number": "E282",
+        "aliases": ["propionic acid calcium salt"]
+    },
+    "natural flavors": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Flavoring agent",
+        "health_impact": "Generally safe but composition is proprietary",
+        "explanation": "Flavoring compounds derived from natural sources",
+        "e_number": null,
+        "aliases": ["natural flavoring"]
+    },
+    "artificial flavors": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Flavoring agent",
+        "health_impact": "Generally safe but some may cause allergic reactions",
+        "explanation": "Synthetic flavoring compounds created in laboratories",
+        "e_number": null,
+        "aliases": ["artificial flavoring"]
+    },
+    "vanillin": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Flavoring agent",
+        "health_impact": "Safe vanilla flavoring with no known adverse effects",
+        "explanation": "Primary component of vanilla flavor, can be natural or synthetic",
+        "e_number": null,
+        "aliases": ["vanilla extract"]
+    },
+    "wheat": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Grain ingredient",
+        "health_impact": "Nutritious grain but contains gluten which some people cannot tolerate",
+        "explanation": "Common grain that contains gluten protein",
+        "e_number": null,
+        "aliases": ["wheat flour", "whole wheat"]
+    },
+    "soy": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Protein source",
+        "health_impact": "Good protein source but common allergen",
+        "explanation": "Legume that provides complete protein but is a major allergen",
+        "e_number": null,
+        "aliases": ["soybeans", "soya"]
+    },
+    "eggs": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Protein source and binding agent",
+        "health_impact": "Excellent protein source but common allergen",
+        "explanation": "High-quality protein source with essential amino acids",
+        "e_number": null,
+        "aliases": ["egg whites", "egg yolks"]
+    },
+    "tree nuts": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Protein and fat source",
+        "health_impact": "Nutritious but major allergen that can cause severe reactions",
+        "explanation": "Various nuts that provide healthy fats but are common allergens",
+        "e_number": null,
+        "aliases": ["almonds", "walnuts", "cashews", "pecans"]
+    },
+    "shellfish": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Protein source",
+        "health_impact": "Good protein source but major allergen",
+        "explanation": "Seafood that provides protein but is a common allergen",
+        "e_number": null,
+        "aliases": ["shrimp", "crab", "lobster"]
+    },
+    "fish": {
+        "category": "green",
+        "is_sugar": false,
+        "purpose": "Protein source",
+        "health_impact": "Excellent source of omega-3 fatty acids and protein",
+        "explanation": "Seafood rich in healthy fats and high-quality protein",
+        "e_number": null,
+        "aliases": ["salmon", "tuna", "cod"]
+    },
+    "sesame": {
+        "category": "yellow",
+        "is_sugar": false,
+        "purpose": "Flavoring and oil source",
+        "health_impact": "Nutritious seed but increasingly recognized allergen",
+        "explanation": "Small seed that provides healthy fats but can cause allergic reactions",
+        "e_number": null,
+        "aliases": ["sesame seeds", "tahini"]
     }
 }
