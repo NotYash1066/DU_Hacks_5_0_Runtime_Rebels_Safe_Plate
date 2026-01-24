@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react'
 import { checkHealth, getItems, createItem, deleteItem } from './api'
+import { Navbar } from './layout/Navbar'
+import { StatusBadge } from './components/StatusBadge'
+import { ItemForm } from './components/ItemForm'
+import { ItemList } from './components/ItemList'
 import './App.css'
 
 function App() {
@@ -8,6 +12,7 @@ function App() {
   const [newItemDescription, setNewItemDescription] = useState('')
   const [backendStatus, setBackendStatus] = useState('checking...')
   const [error, setError] = useState(null)
+  const [isLoading, setIsLoading] = useState(false)
 
   // Check backend health on mount
   useEffect(() => {
@@ -35,6 +40,7 @@ function App() {
     e.preventDefault()
     if (!newItemName.trim()) return
 
+    setIsLoading(true)
     try {
       await createItem({
         name: newItemName,
@@ -45,6 +51,8 @@ function App() {
       loadItems()
     } catch (err) {
       setError('Failed to create item')
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -58,52 +66,46 @@ function App() {
   }
 
   return (
-    <div className="app">
-      <h1>🍽️ Safe Plate</h1>
-      
-      <div className="status">
-        <strong>Backend Status:</strong> {backendStatus}
-      </div>
+    <div className="min-h-screen bg-slate-950 pb-20">
+      <Navbar />
 
-      {error && <div className="error">{error}</div>}
+      <main className="pt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-white tracking-tight">Dashboard</h1>
+            <p className="text-slate-400 mt-1">Manage your inventory and track safe plates.</p>
+          </div>
+          <StatusBadge status={backendStatus} />
+        </div>
 
-      <div className="card">
-        <h2>Add New Item</h2>
-        <form onSubmit={handleCreateItem}>
-          <input
-            type="text"
-            placeholder="Item name"
-            value={newItemName}
-            onChange={(e) => setNewItemName(e.target.value)}
-          />
-          <input
-            type="text"
-            placeholder="Description (optional)"
-            value={newItemDescription}
-            onChange={(e) => setNewItemDescription(e.target.value)}
-          />
-          <button type="submit">Add Item</button>
-        </form>
-      </div>
-
-      <div className="card">
-        <h2>Items ({items.length})</h2>
-        {items.length === 0 ? (
-          <p>No items yet. Add one above!</p>
-        ) : (
-          <ul className="items-list">
-            {items.map((item) => (
-              <li key={item.id}>
-                <span>
-                  <strong>{item.name}</strong>
-                  {item.description && ` - ${item.description}`}
-                </span>
-                <button onClick={() => handleDeleteItem(item.id)}>Delete</button>
-              </li>
-            ))}
-          </ul>
+        {error && (
+          <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400">
+            {error}
+          </div>
         )}
-      </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-1">
+            <div className="sticky top-24">
+              <ItemForm
+                onSubmit={handleCreateItem}
+                newItemName={newItemName}
+                setNewItemName={setNewItemName}
+                newItemDescription={newItemDescription}
+                setNewItemDescription={setNewItemDescription}
+                isLoading={isLoading}
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-2">
+            <ItemList
+              items={items}
+              onDelete={handleDeleteItem}
+            />
+          </div>
+        </div>
+      </main>
     </div>
   )
 }
