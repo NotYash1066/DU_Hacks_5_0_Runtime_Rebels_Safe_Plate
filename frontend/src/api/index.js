@@ -3,7 +3,17 @@
  * Connects to Safe Plate Analysis Backend
  */
 
-const API_BASE_URL = 'http://localhost:8000'; // Direct URL since we might need to handle CORS directly or proxy
+// Detect if we're accessing from network and use appropriate backend URL
+function getApiBaseUrl() {
+  // If accessing via proxy (localhost), use relative URL which will be proxied
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return ''; // Use relative URL to leverage Vite proxy
+  }
+  // If accessing from network, construct backend URL using current hostname
+  return `http://${window.location.hostname}:8000`;
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 /**
  * Custom error class for API errors

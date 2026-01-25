@@ -7,18 +7,36 @@ import { clsx } from 'clsx';
 
 function ScoreCircle({ score }) {
     const getColor = (s) => {
-        if (s >= 80) return 'text-emerald-500 border-emerald-500';
-        if (s >= 50) return 'text-yellow-500 border-yellow-500';
-        return 'text-red-500 border-red-500';
+        if (s >= 80) return 'text-emerald-400 border-emerald-400 bg-emerald-500/10';
+        if (s >= 50) return 'text-yellow-400 border-yellow-400 bg-yellow-500/10';
+        return 'text-red-400 border-red-400 bg-red-500/10';
+    };
+
+    const getScoreLabel = (s) => {
+        if (s >= 80) return 'Excellent';
+        if (s >= 60) return 'Good';
+        if (s >= 40) return 'Fair';
+        if (s >= 20) return 'Poor';
+        return 'Very Poor';
     };
 
     return (
-        <div className={clsx("relative flex items-center justify-center w-32 h-32 rounded-full border-4 mx-auto", getColor(score))}>
+        <motion.div 
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 200, damping: 15 }}
+            className={clsx("relative flex items-center justify-center w-40 h-40 rounded-full border-4 mx-auto shadow-2xl", getColor(score))}
+        >
             <div className="text-center">
-                <span className="text-4xl font-bold text-white">{score}</span>
-                <span className="block text-xs uppercase tracking-wider font-medium opacity-80">Health Score</span>
+                <span className="text-5xl font-bold text-white drop-shadow-lg">{score}</span>
+                <span className="block text-xs uppercase tracking-wider font-semibold mt-1 opacity-90">Health Score</span>
+                <span className={clsx("block text-xs font-medium mt-2", getColor(score).split(' ')[0])}>
+                    {getScoreLabel(score)}
+                </span>
             </div>
-        </div>
+            {/* Animated ring */}
+            <div className={clsx("absolute inset-0 rounded-full border-4 opacity-20 animate-pulse", getColor(score).split(' ')[1])} />
+        </motion.div>
     );
 }
 
@@ -68,11 +86,39 @@ export function AnalysisResults({ results, onReset, isHistoryView = false }) {
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Score Card */}
-                <Card className="p-6 md:col-span-1 text-center bg-gradient-to-b from-slate-900 to-slate-900/50">
-                    <h3 className="text-lg font-medium text-slate-300 mb-6">Overall Rating</h3>
-                    <ScoreCircle score={health_score.score} />
-                    <p className="mt-6 text-sm text-slate-400">{health_score.explanation}</p>
-                </Card>
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 }}
+                >
+                    <Card className="p-8 md:col-span-1 text-center bg-gradient-to-br from-slate-900 via-slate-900/95 to-slate-800/50 backdrop-blur-xl border-slate-800 shadow-2xl">
+                        <h3 className="text-lg font-semibold text-slate-200 mb-8 tracking-wide">Overall Rating</h3>
+                        <ScoreCircle score={health_score.score} />
+                        <div className="mt-8 space-y-3">
+                            <p className="text-sm font-medium text-slate-300 leading-relaxed">
+                                {health_score.explanation.split('\n')[0]}
+                            </p>
+                            {health_score.explanation.includes('Details:') && (
+                                <details className="text-left mt-4">
+                                    <summary className="text-xs text-slate-400 cursor-pointer hover:text-slate-300 transition-colors font-medium">
+                                        View scoring details
+                                    </summary>
+                                    <div className="mt-3 p-3 rounded-lg bg-slate-950/50 border border-slate-800 max-h-48 overflow-y-auto">
+                                        <div className="text-xs text-slate-400 space-y-1 font-mono">
+                                            {health_score.explanation.split('\n').slice(1).map((line, idx) => (
+                                                line.trim() && (
+                                                    <div key={idx} className="py-1 border-b border-slate-800/50 last:border-0">
+                                                        {line}
+                                                    </div>
+                                                )
+                                            ))}
+                                        </div>
+                                    </div>
+                                </details>
+                            )}
+                        </div>
+                    </Card>
+                </motion.div>
 
                 {/* Stats & Summary */}
                 <div className="md:col-span-2 space-y-6">

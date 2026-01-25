@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import logging
+import re
 from app.models.schemas import AnalysisRequest, AnalysisResponse, IngredientAnalysis, OCRRequest, OCRResponse
 from app.services.analysis_orchestrator import AnalysisOrchestrator
 from app.services.classifier import Classifier
@@ -13,10 +14,38 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Safe-Plate API", version="1.0.0")
 
+# Allow CORS from localhost and local network IPs
+# For development: allows connections from local network devices
+# In production, you should restrict this to specific origins
+def is_local_network_origin(origin: str) -> bool:
+    """Check if origin is from localhost or local network."""
+    if not origin:
+        return False
+    # Allow localhost and 127.0.0.1
+    if re.match(r'http://(localhost|127\.0\.0\.1):\d+', origin):
+        return True
+    # Allow local network IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+    if re.match(r'http://(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2[0-9]|3[0-1])\.\d+\.\d+):\d+', origin):
+        return True
+    return False
+
+# Build list of allowed origins
+allowed_origins = [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+    "http://127.0.0.1:3000",
+]
+
+# For development: allow all local network origins
+# Note: Using allow_origins=["*"] requires allow_credentials=False
+# For local network access, we'll allow all origins but disable credentials
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
-    allow_credentials=True,
+    allow_origins=["*"],  # Allow all origins for local network development
+    allow_credentials=False,  # Must be False when using "*"
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -193,6 +222,7 @@ async def health_check():
         # Check if services are available
         services_status = {
             "ocr_service": ocr_service.tesseract_available,
+            "ingredient_model_service": orchestrator.ingredient_model_service.is_available(),
             "ai_service": orchestrator.classifier.ai_service.is_service_available() if hasattr(orchestrator.classifier, 'ai_service') else False,
             "database": len(orchestrator.classifier.db) > 0 if hasattr(orchestrator.classifier, 'db') else False
         }

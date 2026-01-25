@@ -8,3 +8,6 @@ Pillow
 opencv-python
 pytest
 hypothesis
+torch
+torchvision
+numpy
