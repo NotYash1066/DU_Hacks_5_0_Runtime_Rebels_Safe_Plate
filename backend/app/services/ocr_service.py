@@ -11,6 +11,15 @@ logger = logging.getLogger(__name__)
 class OCRService:
     def __init__(self):
         """Initialize OCR service with Tesseract configuration."""
+        import os
+        
+        # Configure Tesseract path if provided in environment
+        tesseract_cmd = os.getenv('TESSERACT_CMD')
+        if tesseract_cmd:
+            import pytesseract
+            pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
+            logger.info(f"Configured Tesseract path: {tesseract_cmd}")
+
         self.tesseract_available = self._check_tesseract_availability()
         
         if self.tesseract_available:
@@ -150,7 +159,7 @@ class OCRService:
             
             # Apply adaptive thresholding to handle varying lighting
             thresh = cv2.adaptiveThreshold(
-                blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2
+                blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2
             )
             
             # Apply morphological operations to clean up the image
@@ -163,8 +172,8 @@ class OCRService:
             
             # Resize image if it's too small (OCR works better on larger images)
             width, height = processed_pil.size
-            if width < 300 or height < 100:
-                scale_factor = max(300 / width, 100 / height)
+            if width < 1000:
+                scale_factor = 1000 / width
                 new_width = int(width * scale_factor)
                 new_height = int(height * scale_factor)
                 processed_pil = processed_pil.resize((new_width, new_height), Image.LANCZOS)

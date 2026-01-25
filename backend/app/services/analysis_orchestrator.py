@@ -62,26 +62,29 @@ class AnalysisOrchestrator:
             )
 
         # 3. Classify & Enrich Ingredients
-        classified_ingredients = []
+        classified_ingredients = self.classifier.classify_batch(ingredient_names)
+        
+        # Post-process for sugar detection/enrichment logic
+        final_ingredients = []
         sugar_count = 0
         
-        for name in ingredient_names:
-            ingredient = self.classifier.classify(name)
-            
+        for ingredient in classified_ingredients:
             # Refine unknown ingredients or verify sugar status
             if ingredient.category == Category.UNKNOWN:
                 # Basic check if it is a sugar not in DB
-                if self.sugar_detector.is_sugar(name):
+                if self.sugar_detector.is_sugar(ingredient.name):
                      ingredient.is_sugar = True
-                     ingredient.sugar_severity = self.sugar_detector.get_severity(name, False)
-                     # Start as Yellow if it's a sugar but unknown? Or keep unknown?
-                     # Let's keep it UNKNOWN category but mark as sugar for the user to see.
+                     # If existing severity is none, check detector
+                     if ingredient.sugar_severity == SugarSeverity.NONE:
+                        ingredient.sugar_severity = self.sugar_detector.get_severity(ingredient.name, False)
             
             # Double check sugar count
             if ingredient.is_sugar:
                 sugar_count += 1
                 
-            classified_ingredients.append(ingredient)
+            final_ingredients.append(ingredient)
+            
+        classified_ingredients = final_ingredients
 
         # 4. Filter Allergens
         user_restrictions = []

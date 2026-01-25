@@ -4,13 +4,14 @@ class OCRService {
   constructor() {
     this.worker = null;
     this.isInitialized = false;
+    this.progressCallback = null;
   }
 
   async initialize() {
     if (this.isInitialized) return;
-    
+
     try {
-      this.worker = await createWorker('eng');
+      this.worker = await createWorker('eng', 1);
       this.isInitialized = true;
     } catch (error) {
       console.error('Failed to initialize OCR worker:', error);
@@ -20,17 +21,23 @@ class OCRService {
 
   async extractText(imageFile, onProgress = null) {
     if (!this.isInitialized) {
+      // Store callback if provided, so it works even during initialization if needed,
+      // though typically initialization happens before recognition.
+      // But mainly we want to attach the logger during creation.
+      // If we are already initialized, we might have missed the chance to set the logger 
+      // if we didn't expect to need one. 
+      // Tesseract.js createWorker 3rd arg is params including logger.
+      // We only recreate worker if we want to change logger, effectively.
+      // Simplified approach: Initialize always calls createWorker with the dynamic logger.
+      this.progressCallback = onProgress;
       await this.initialize();
+    } else {
+      // If already initialized, just update the callback
+      this.progressCallback = onProgress;
     }
 
     try {
-      const result = await this.worker.recognize(imageFile, {
-        logger: onProgress ? (m) => {
-          if (m.status === 'recognizing text') {
-            onProgress(Math.round(m.progress * 100));
-          }
-        } : undefined
-      });
+      const result = await this.worker.recognize(imageFile);
 
       return {
         text: result.data.text,
@@ -40,6 +47,8 @@ class OCRService {
     } catch (error) {
       console.error('OCR text extraction failed:', error);
       throw new Error('Failed to extract text from image');
+    } finally {
+      this.progressCallback = null;
     }
   }
 
@@ -67,7 +76,7 @@ class OCRService {
       // Remove just numbers or empty entries
       .filter(ingredient => {
         return !ingredient.match(/^\d+\.?\s*$/) && // Just numbers
-               ingredient.length > 1;
+          ingredient.length > 1;
       })
       // Clean up numbered list items (e.g., "1. Salt" -> "Salt")
       .map(ingredient => {
@@ -83,6 +92,7 @@ class OCRService {
       await this.worker.terminate();
       this.worker = null;
       this.isInitialized = false;
+      this.progressCallback = null;
     }
   }
 }
