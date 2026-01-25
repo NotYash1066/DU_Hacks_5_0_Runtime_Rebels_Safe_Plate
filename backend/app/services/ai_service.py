@@ -2,7 +2,7 @@
 import json
 import time
 import logging
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 import google.generativeai as genai
 from app.core.config import GEMINI_API_KEY
 from app.models.schemas import Ingredient, Category, SugarSeverity
