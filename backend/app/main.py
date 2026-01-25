@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 import logging
 from app.models.schemas import AnalysisRequest, AnalysisResponse, IngredientAnalysis, OCRRequest, OCRResponse
 from app.services.analysis_orchestrator import AnalysisOrchestrator
-from app.services.ingredient_classifier import IngredientClassifier
+from app.services.classifier import Classifier
 from app.services.ocr_service import OCRService
 
 # Configure logging
@@ -23,7 +23,7 @@ app.add_middleware(
 
 # Initialize services
 orchestrator = AnalysisOrchestrator()
-ingredient_classifier = IngredientClassifier()
+ingredient_classifier = Classifier()
 ocr_service = OCRService()
 
 # Global exception handler
