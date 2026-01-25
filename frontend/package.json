@@ -19,6 +19,7 @@
     "lucide-react": "^0.563.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-webcam": "^7.2.0",
     "tailwind-merge": "^3.4.0",
     "tesseract.js": "^7.0.0"
   },

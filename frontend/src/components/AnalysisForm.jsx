@@ -7,6 +7,8 @@ import { clsx } from 'clsx';
 import ocrService from '../services/ocrService';
 import { PreferenceManager } from './PreferenceManager';
 
+import { CameraCapture } from './CameraCapture';
+
 export function AnalysisForm({ onSubmit, isLoading }) {
     const [text, setText] = useState('');
     const [userPreferences, setUserPreferences] = useState({ allergies: [], dietary_restrictions: [] });
@@ -17,6 +19,7 @@ export function AnalysisForm({ onSubmit, isLoading }) {
     const [isProcessingOCR, setIsProcessingOCR] = useState(false);
     const [ocrError, setOcrError] = useState(null);
     const [showManualInput, setShowManualInput] = useState(false);
+    const [showCamera, setShowCamera] = useState(false);
     const fileInputRef = useRef(null);
 
     const handleImageUpload = async (e) => {
@@ -32,6 +35,20 @@ export function AnalysisForm({ onSubmit, isLoading }) {
             };
             reader.readAsDataURL(file);
         }
+    };
+
+    const handleCameraCapture = (base64Data, imageSrc) => {
+        setImage(base64Data);
+        setPreviewUrl(imageSrc);
+        setShowCamera(false);
+
+        // Convert base64 to file-like object for OCR processing
+        fetch(imageSrc)
+            .then(res => res.blob())
+            .then(blob => {
+                const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
+                processOCR(file);
+            });
     };
 
     const processOCR = async (imageFile) => {
@@ -254,18 +271,37 @@ export function AnalysisForm({ onSubmit, isLoading }) {
                             )}
                         </div>
                     ) : (
-                        <label
-                            htmlFor="image-upload"
-                            className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-slate-700 rounded-xl hover:border-primary-500 hover:bg-slate-800/50 transition-colors cursor-pointer group"
-                        >
-                            <div className="p-3 bg-slate-800 rounded-full mb-2 group-hover:bg-primary-500/20 group-hover:text-primary-400 transition-colors">
-                                <Camera className="w-6 h-6 text-slate-400 group-hover:text-primary-400" />
+                        <>
+                            <label
+                                htmlFor="image-upload"
+                                className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-slate-700 rounded-xl hover:border-primary-500 hover:bg-slate-800/50 transition-colors cursor-pointer group"
+                            >
+                                <div className="p-3 bg-slate-800 rounded-full mb-2 group-hover:bg-primary-500/20 group-hover:text-primary-400 transition-colors">
+                                    <Upload className="w-6 h-6 text-slate-400 group-hover:text-primary-400" />
+                                </div>
+                                <span className="text-sm font-medium text-slate-400">Click to upload photo</span>
+                            </label>
+
+                            <div className="relative flex py-2 items-center">
+                                <div className="flex-grow border-t border-slate-800"></div>
+                                <span className="flex-shrink-0 mx-4 text-slate-500 text-xs uppercase">Or</span>
+                                <div className="flex-grow border-t border-slate-800"></div>
                             </div>
-                            <span className="text-sm font-medium text-slate-400">Click to upload photo or label</span>
-                            <span className="text-xs text-slate-500 mt-1">We'll automatically extract ingredients</span>
-                        </label>
+
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowCamera(true)}
+                                className="w-full flex items-center justify-center gap-2"
+                            >
+                                <Camera className="w-5 h-5" />
+                                <span>Open Camera</span>
+                            </Button>
+                        </>
                     )}
                 </div>
+                {/* The closing div for the form is below, this was an orphaned div */}
+                {/* The closing div for the Card is below, this was an orphaned div */}
 
                 {/* Manual Input Section */}
                 {(showManualInput || !previewUrl) && (
@@ -314,6 +350,15 @@ export function AnalysisForm({ onSubmit, isLoading }) {
                     Analyze Ingredients
                 </Button>
             </form>
-        </Card>
+
+
+            {showCamera && (
+                <CameraCapture
+                    onCapture={handleCameraCapture}
+                    onClose={() => setShowCamera(false)}
+                />
+            )
+            }
+        </Card >
     );
 }
