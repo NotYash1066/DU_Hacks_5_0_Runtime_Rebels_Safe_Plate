@@ -1,0 +1,4 @@
+# file: C:\Users\yashk\Documents\GitHub\DU_Hacks_5_0_Runtime_Rebels_Safe_Plate\backend\app\services\allergen_filter.py
+# hypothesis_version: 6.150.3
+
+['agave', 'barley', 'beef', 'bread', 'butter', 'cane juice', 'caramel', 'casein', 'cheese', 'chicken', 'coconut', 'corn syrup', 'cream', 'dairy-free', 'dextrose', 'edamame', 'egg', 'fish', 'flour', 'fructose', 'gelatin', 'glucose', 'gluten-free', 'honey', 'lactose', 'malt', 'maltose', 'milk', 'molasses', 'nectar', 'nut', 'pasta', 'peanut', 'peanut-free', 'pork', 'rye', 'soy', 'soy-free', 'sucrose', 'sugar', 'sugar-free', 'syrup', 'tempeh', 'tofu', 'vegan', 'vegetarian', 'wheat', 'whey', 'yogurt']
