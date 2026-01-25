@@ -26,7 +26,7 @@ export function AnalysisForm({ onSubmit, isLoading }) {
             reader.onloadend = async () => {
                 setImage(reader.result.split(',')[1]); // Store base64 without prefix
                 setPreviewUrl(reader.result);
-                
+
                 // Start OCR processing
                 await processOCR(file);
             };
@@ -43,15 +43,15 @@ export function AnalysisForm({ onSubmit, isLoading }) {
         try {
             const result = await ocrService.extractText(imageFile, setOcrProgress);
             const ingredients = ocrService.parseIngredients(result.text);
-            
+
             const ocrData = {
                 ...result,
                 ingredients,
                 rawText: result.text
             };
-            
+
             setOcrResult(ocrData);
-            
+
             // Auto-populate text field if OCR confidence is reasonable
             if (result.confidence > 60 && ingredients.length > 0) {
                 setText(ingredients.join(', '));
@@ -96,6 +96,7 @@ export function AnalysisForm({ onSubmit, isLoading }) {
         const submissionData = {
             text: text || null,
             image_base64: image || null,
+            // Backend expects user_preferences object with allergies/restrictions lists
             user_preferences: userPreferences
         };
 
@@ -150,7 +151,7 @@ export function AnalysisForm({ onSubmit, isLoading }) {
                                         <span className="text-sm text-slate-400">{ocrProgress}%</span>
                                     </div>
                                     <div className="w-full bg-slate-700 rounded-full h-2">
-                                        <div 
+                                        <div
                                             className="bg-primary-500 h-2 rounded-full transition-all duration-300"
                                             style={{ width: `${ocrProgress}%` }}
                                         ></div>
@@ -177,13 +178,13 @@ export function AnalysisForm({ onSubmit, isLoading }) {
                                         <span className={clsx(
                                             "text-xs px-2 py-1 rounded-full",
                                             ocrResult.confidence > 80 ? "bg-green-500/20 text-green-400" :
-                                            ocrResult.confidence > 60 ? "bg-yellow-500/20 text-yellow-400" :
-                                            "bg-red-500/20 text-red-400"
+                                                ocrResult.confidence > 60 ? "bg-yellow-500/20 text-yellow-400" :
+                                                    "bg-red-500/20 text-red-400"
                                         )}>
                                             {Math.round(ocrResult.confidence)}% confidence
                                         </span>
                                     </div>
-                                    
+
                                     {ocrResult.ingredients.length > 0 ? (
                                         <div className="space-y-3">
                                             <div className="text-sm text-slate-400">
@@ -297,7 +298,7 @@ export function AnalysisForm({ onSubmit, isLoading }) {
                 )}
 
                 <div className="space-y-4">
-                    <PreferenceManager 
+                    <PreferenceManager
                         onPreferencesChange={setUserPreferences}
                         className="mb-4"
                     />

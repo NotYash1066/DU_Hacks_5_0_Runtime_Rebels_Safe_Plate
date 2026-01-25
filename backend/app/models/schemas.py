@@ -74,7 +74,9 @@ class ProductAnalysis(BaseModel):
 class AnalysisRequest(BaseModel):
     ingredients: Optional[List[str]] = None
     image_base64: Optional[str] = None
+    text: Optional[str] = None
     user_preferences: Optional[UserPreferences] = None
+    user_restrictions: List[str] = Field(default_factory=list)
 
 class OCRRequest(BaseModel):
     image_base64: str

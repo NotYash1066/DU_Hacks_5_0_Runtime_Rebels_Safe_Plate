@@ -48,11 +48,15 @@ class AnalysisOrchestrator:
                     banned_ingredients=[]
                 )
         
+        # If no direct ingredients but text provided, parse it
+        if not ingredient_names and request.text:
+             ingredient_names = self.parse_ingredient_text(request.text)
+        
         if not ingredient_names:
             # Return empty response if no ingredients provided
             return AnalysisResponse(
                 ingredients=[],
-                health_score={"score": 0, "explanation": "No ingredients found."},
+                health_score={"score": 0, "explanation": "No ingredients found. Please provide text or an image."},
                 sugar_count=0,
                 banned_ingredients=[]
             )
