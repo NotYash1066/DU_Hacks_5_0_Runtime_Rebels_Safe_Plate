@@ -1,14 +1,19 @@
 import torch
+import os
+from pathlib import Path
 from ingredient_inference import IngredientModel
 
 def main():
+    # Get the directory where this script is located
+    script_dir = Path(__file__).parent
+    
     model = IngredientModel(
-        model_path="ingredient_model.pth",
-        vocab_path="ingredient_vocab.json",
+        model_path=str(script_dir / "ingredient_model.pth"),
+        vocab_path=str(script_dir / "ingredient_vocab.json"),
         device="cuda" if torch.cuda.is_available() else "cpu"
     )
 
-    image_path = "test_image.jpg"  # change if needed
+    image_path = str(script_dir / "test_img.png")  # change if needed
 
     predictions = model.predict_from_image(
         image_path=image_path,
