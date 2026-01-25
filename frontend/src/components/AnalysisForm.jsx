@@ -1,12 +1,11 @@
 import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Camera, Upload, X, Eye, AlertCircle, CheckCircle } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
+import { PreferenceManager } from './PreferenceManager';
 import { clsx } from 'clsx';
 import ocrService from '../services/ocrService';
-import { PreferenceManager } from './PreferenceManager';
-
 import { CameraCapture } from './CameraCapture';
 
 export function AnalysisForm({ onSubmit, isLoading }) {
@@ -129,189 +128,215 @@ export function AnalysisForm({ onSubmit, isLoading }) {
     return (
         <Card className="p-6 max-w-2xl mx-auto">
             <div className="text-center mb-8">
-                <h2 className="text-2xl font-bold text-white mb-2">Analyze Your Food</h2>
-                <p className="text-slate-400">Enter ingredients manually or upload a label photo</p>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Analyze Your Food</h2>
+                <p className="text-slate-500 dark:text-slate-400">Choose how you want to check your ingredients</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Input Methods Tabs/Toggle could go here, but we'll stack them for now */}
 
-                {/* Image Upload Area */}
-                <div className="relative group">
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageUpload}
-                        className="hidden"
-                        id="image-upload"
-                    />
+                <AnimatePresence mode="wait">
+                    {!previewUrl ? (
+                        <motion.div
+                            key="upload-options"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                        >
+                            <label
+                                htmlFor="image-upload"
+                                className="flex flex-col items-center justify-center h-40 bg-slate-50 dark:bg-slate-900/50 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl hover:border-primary-500 dark:hover:border-primary-500 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all cursor-pointer group relative overflow-hidden"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-br from-primary-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                                <div className="p-4 bg-white dark:bg-slate-800 rounded-full mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xl shadow-black/5 dark:shadow-black/20">
+                                    <Upload className="w-6 h-6 text-primary-500 dark:text-primary-400" />
+                                </div>
+                                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">Upload Photo</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-500 mt-1">Select from gallery</span>
+                            </label>
 
-                    {previewUrl ? (
-                        <div className="space-y-4">
-                            <div className="relative rounded-xl overflow-hidden bg-slate-900 border border-slate-700 h-48 flex items-center justify-center">
-                                <img src={previewUrl} alt="Preview" className="h-full object-contain" />
-                                <button
-                                    type="button"
-                                    onClick={clearImage}
-                                    className="absolute top-2 right-2 p-1 bg-slate-900/80 rounded-full text-slate-400 hover:text-white"
-                                >
-                                    <X className="w-5 h-5" />
-                                </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowCamera(true)}
+                                className="flex flex-col items-center justify-center h-40 bg-slate-50 dark:bg-slate-900/50 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl hover:border-blue-500 dark:hover:border-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all cursor-pointer group relative overflow-hidden"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                                <div className="p-4 bg-white dark:bg-slate-800 rounded-full mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xl shadow-black/5 dark:shadow-black/20">
+                                    <Camera className="w-6 h-6 text-blue-500 dark:text-blue-400" />
+                                </div>
+                                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">Take Photo</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-500 mt-1">Use camera</span>
+                            </button>
+                        </motion.div>
+                    ) : (
+                        <motion.div
+                            key="preview-section"
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            layout
+                        >
+                            <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl">
+                                <div className="aspect-video relative flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
+                                    <img src={previewUrl} alt="Preview" className="max-h-64 w-auto object-contain shadow-lg" />
+                                    <button
+                                        type="button"
+                                        onClick={clearImage}
+                                        className="absolute top-3 right-3 p-2 bg-black/60 backdrop-blur-md rounded-full text-white hover:bg-black/80 transition-colors border border-white/10"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                {/* Processing State Overlay */}
+                                {isProcessingOCR && (
+                                    <div className="absolute inset-0 z-10 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-8">
+                                        <div className="w-full max-w-xs space-y-4 text-center">
+                                            <div className="inline-block p-4 rounded-full bg-primary-500/10 mb-2 relative">
+                                                <div className="absolute inset-0 animate-ping rounded-full bg-primary-500/20"></div>
+                                                <Search className="w-8 h-8 text-primary-400 animate-pulse" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-semibold text-white">Scanning Label...</h3>
+                                                <p className="text-sm text-slate-400 mt-1">Extracting ingredients from image</p>
+                                            </div>
+                                            <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                                                <div
+                                                    className="bg-primary-500 h-full rounded-full transition-all duration-300 ease-out"
+                                                    style={{ width: `${Math.max(5, ocrProgress)}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
-                            {/* OCR Processing Status */}
-                            {isProcessingOCR && (
-                                <div className="bg-slate-800 rounded-lg p-4">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-sm font-medium text-slate-300">Processing image...</span>
-                                        <span className="text-sm text-slate-400">{ocrProgress}%</span>
-                                    </div>
-                                    <div className="w-full bg-slate-700 rounded-full h-2">
-                                        <div
-                                            className="bg-primary-500 h-2 rounded-full transition-all duration-300"
-                                            style={{ width: `${ocrProgress}%` }}
-                                        ></div>
-                                    </div>
-                                </div>
-                            )}
-
                             {/* OCR Results */}
-                            {ocrResult && !isProcessingOCR && (
-                                <div className="bg-slate-800 rounded-lg p-4">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <div className="flex items-center space-x-2">
-                                            {ocrResult.confidence > 80 ? (
-                                                <CheckCircle className="w-5 h-5 text-green-500" />
-                                            ) : ocrResult.confidence > 60 ? (
-                                                <Eye className="w-5 h-5 text-yellow-500" />
-                                            ) : (
-                                                <AlertCircle className="w-5 h-5 text-red-500" />
-                                            )}
-                                            <span className="text-sm font-medium text-slate-300">
-                                                Text Recognition
-                                            </span>
-                                        </div>
-                                        <span className={clsx(
-                                            "text-xs px-2 py-1 rounded-full",
-                                            ocrResult.confidence > 80 ? "bg-green-500/20 text-green-400" :
-                                                ocrResult.confidence > 60 ? "bg-yellow-500/20 text-yellow-400" :
-                                                    "bg-red-500/20 text-red-400"
-                                        )}>
-                                            {Math.round(ocrResult.confidence)}% confidence
-                                        </span>
-                                    </div>
+                            {!isProcessingOCR && (ocrResult || ocrError) && (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="mt-4"
+                                >
+                                    {ocrResult && (
+                                        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                                            <div className="flex items-center justify-between mb-4">
+                                                <div className="flex items-center gap-2">
+                                                    {ocrResult.confidence > 80 ? (
+                                                        <CheckCircle className="w-5 h-5 text-green-500" />
+                                                    ) : ocrResult.confidence > 60 ? (
+                                                        <Eye className="w-5 h-5 text-yellow-500" />
+                                                    ) : (
+                                                        <AlertCircle className="w-5 h-5 text-red-500" />
+                                                    )}
+                                                    <span className="font-medium text-slate-200">
+                                                        Ingredients Found
+                                                    </span>
+                                                </div>
+                                                <span className={clsx(
+                                                    "text-xs px-2.5 py-1 rounded-full font-medium border",
+                                                    ocrResult.confidence > 80 ? "bg-green-500/10 text-green-400 border-green-500/20" :
+                                                        ocrResult.confidence > 60 ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" :
+                                                            "bg-red-500/10 text-red-400 border-red-500/20"
+                                                )}>
+                                                    {Math.round(ocrResult.confidence)}% Confidence
+                                                </span>
+                                            </div>
 
-                                    {ocrResult.ingredients.length > 0 ? (
-                                        <div className="space-y-3">
-                                            <div className="text-sm text-slate-400">
-                                                Found {ocrResult.ingredients.length} ingredients:
-                                            </div>
-                                            <div className="text-sm text-slate-300 bg-slate-900 rounded p-2 max-h-20 overflow-y-auto">
-                                                {ocrResult.ingredients.join(', ')}
-                                            </div>
-                                            <div className="flex space-x-2">
-                                                <Button
-                                                    type="button"
-                                                    onClick={useOCRText}
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="flex-1"
-                                                >
-                                                    Use This Text
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    onClick={useManualInput}
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className="flex-1"
-                                                >
-                                                    Edit Manually
-                                                </Button>
-                                            </div>
+                                            {ocrResult.ingredients.length > 0 ? (
+                                                <div className="space-y-4">
+                                                    <div className="bg-slate-950/50 rounded-lg p-3 border border-slate-800 max-h-32 overflow-y-auto">
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {ocrResult.ingredients.map((ing, i) => (
+                                                                <span key={i} className="text-sm bg-slate-800 text-slate-300 px-2 py-1 rounded">
+                                                                    {ing}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex gap-3">
+                                                        <Button
+                                                            type="button"
+                                                            onClick={useOCRText}
+                                                            size="sm"
+                                                            className="flex-1"
+                                                        >
+                                                            Use These Ingredients
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            onClick={useManualInput}
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            className="flex-1"
+                                                        >
+                                                            Edit Text
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="text-center py-4">
+                                                    <p className="text-slate-400 mb-3 text-sm">No ingredients clearly visible.</p>
+                                                    <Button
+                                                        type="button"
+                                                        onClick={useManualInput}
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="w-full"
+                                                    >
+                                                        Enter Manually
+                                                    </Button>
+                                                </div>
+                                            )}
                                         </div>
-                                    ) : (
-                                        <div className="space-y-3">
-                                            <div className="text-sm text-slate-400">
-                                                No ingredients detected. Please enter them manually.
+                                    )}
+
+                                    {/* OCR Error */}
+                                    {ocrError && (
+                                        <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex flex-col gap-3">
+                                            <div className="flex items-center gap-3">
+                                                <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+                                                <span className="text-sm text-red-300">{ocrError}</span>
                                             </div>
                                             <Button
                                                 type="button"
                                                 onClick={useManualInput}
                                                 size="sm"
                                                 variant="outline"
-                                                className="w-full"
+                                                className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300"
                                             >
-                                                Enter Manually
+                                                Enter Ingredients Manually
                                             </Button>
                                         </div>
                                     )}
-                                </div>
+                                </motion.div>
                             )}
-
-                            {/* OCR Error */}
-                            {ocrError && !isProcessingOCR && (
-                                <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
-                                    <div className="flex items-center space-x-2 mb-2">
-                                        <AlertCircle className="w-5 h-5 text-red-400" />
-                                        <span className="text-sm font-medium text-red-400">OCR Failed</span>
-                                    </div>
-                                    <p className="text-sm text-red-300 mb-3">{ocrError}</p>
-                                    <Button
-                                        type="button"
-                                        onClick={useManualInput}
-                                        size="sm"
-                                        variant="outline"
-                                        className="w-full"
-                                    >
-                                        Enter Ingredients Manually
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-                    ) : (
-                        <>
-                            <label
-                                htmlFor="image-upload"
-                                className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-slate-700 rounded-xl hover:border-primary-500 hover:bg-slate-800/50 transition-colors cursor-pointer group"
-                            >
-                                <div className="p-3 bg-slate-800 rounded-full mb-2 group-hover:bg-primary-500/20 group-hover:text-primary-400 transition-colors">
-                                    <Upload className="w-6 h-6 text-slate-400 group-hover:text-primary-400" />
-                                </div>
-                                <span className="text-sm font-medium text-slate-400">Click to upload photo</span>
-                            </label>
-
-                            <div className="relative flex py-2 items-center">
-                                <div className="flex-grow border-t border-slate-800"></div>
-                                <span className="flex-shrink-0 mx-4 text-slate-500 text-xs uppercase">Or</span>
-                                <div className="flex-grow border-t border-slate-800"></div>
-                            </div>
-
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setShowCamera(true)}
-                                className="w-full flex items-center justify-center gap-2"
-                            >
-                                <Camera className="w-5 h-5" />
-                                <span>Open Camera</span>
-                            </Button>
-                        </>
+                        </motion.div>
                     )}
-                </div>
-                {/* The closing div for the form is below, this was an orphaned div */}
-                {/* The closing div for the Card is below, this was an orphaned div */}
+                </AnimatePresence>
+
+                {/* Hidden File Input */}
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                    id="image-upload"
+                />
 
                 {/* Manual Input Section */}
                 {(showManualInput || !previewUrl) && (
-                    <>
-                        <div className="relative">
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="space-y-4"
+                    >
+                        <div className="relative py-2">
                             <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-slate-800"></div>
+                                <div className="w-full border-t border-slate-200 dark:border-slate-800"></div>
                             </div>
                             <div className="relative flex justify-center text-xs uppercase">
-                                <span className="bg-slate-900 px-2 text-slate-500">
+                                <span className="bg-white dark:bg-slate-900 px-2 text-slate-500">
                                     {previewUrl ? 'Edit ingredients' : 'Or type ingredients'}
                                 </span>
                             </div>
@@ -322,15 +347,10 @@ export function AnalysisForm({ onSubmit, isLoading }) {
                                 placeholder="e.g. Sugar, Water, High Fructose Corn Syrup..."
                                 value={text}
                                 onChange={(e) => setText(e.target.value)}
-                                className="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors min-h-[100px] resize-y"
+                                className="w-full bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors min-h-[100px] resize-y"
                             />
-                            {previewUrl && ocrResult && (
-                                <div className="text-xs text-slate-500">
-                                    Tip: You can edit the OCR results above or start fresh here
-                                </div>
-                            )}
                         </div>
-                    </>
+                    </motion.div>
                 )}
 
                 <div className="space-y-4">
@@ -351,14 +371,12 @@ export function AnalysisForm({ onSubmit, isLoading }) {
                 </Button>
             </form>
 
-
             {showCamera && (
                 <CameraCapture
                     onCapture={handleCameraCapture}
                     onClose={() => setShowCamera(false)}
                 />
-            )
-            }
-        </Card >
+            )}
+        </Card>
     );
 }

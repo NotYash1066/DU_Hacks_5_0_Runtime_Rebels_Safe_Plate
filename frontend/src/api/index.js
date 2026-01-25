@@ -146,7 +146,7 @@ async function fetchApi(endpoint, options = {}, maxRetries = 3) {
  */
 export async function checkHealth() {
   try {
-    return await fetchApi('/api/health', {}, 1); // No retries for health check
+    return await fetchApi('/health', {}, 1); // No retries for health check
   } catch (error) {
     console.error('Backend health check failed:', error);
     throw new APIError(

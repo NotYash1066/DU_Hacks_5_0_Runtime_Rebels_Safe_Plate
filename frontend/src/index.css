@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-primary-50: #ecfdf5;
@@ -22,14 +23,11 @@
   font-weight: 400;
 
   color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #0f172a;
-  /* Slate 900 */
 }
 
 @layer base {
   body {
-    @apply antialiased text-slate-200 bg-slate-950 min-h-screen selection:bg-primary-500 selection:text-white;
+    @apply antialiased text-slate-900 bg-slate-50 dark:text-slate-200 dark:bg-slate-950 min-h-screen selection:bg-primary-500 selection:text-white transition-colors duration-300;
   }
 }
 
