@@ -52,13 +52,17 @@ A food ingredient scanner application that empowers consumers to make informed f
   - Allergen filtering for dietary restrictions
   - Health scoring algorithm (0-100 scale)
   - Session-based scan history management
-- FastAPI endpoints: `/analyze`, `/history`, health check
+- FastAPI endpoints: `/analyze`, `/history`, `/api/ingredients/{ingredient}`, health check
+- Robust OCR Service using `pytesseract` and `OpenCV` image preprocessing
 - Gemini Flash Latest integration for unknown ingredients
+- Property-based testing framework with Hypothesis
 - CORS configuration for React frontend
 - Comprehensive data files (ingredient database, sugar aliases, allergen rules)
 
 **Frontend (React + Vite)**
 - Modern React UI with Tailwind CSS styling
+- Browser-based OCR integration with Tesseract.js for instant feedback
+- Scan history component for viewing past analyses
 - Analysis form with image upload and manual text input
 - Results display with color-coded ingredient classifications
 - Health score visualization and summary cards
@@ -69,14 +73,11 @@ A food ingredient scanner application that empowers consumers to make informed f
 
 **Backend Enhancements**
 - Expand ingredient database to 50-100 entries with complete metadata
-- Add missing API endpoint: `GET /api/ingredients/{ingredient}`
-- Implement real OCR service (currently mock implementation)
-- Property-based testing framework with Hypothesis
+- Enhance OCR accuracy with advanced preprocessing models
 
 **Frontend Enhancements**
-- Browser-based OCR integration with Tesseract.js
+- Improve mobile camera experience
 - Enhanced user preference management with session storage
-- Scan history component for viewing past analyses
 - Property-based testing with Jest + fast-check
 
 **Integration & Polish**
