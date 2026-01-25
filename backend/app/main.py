@@ -243,3 +243,8 @@ async def health_check():
                 "error": str(e)
             }
         )
+
+@app.get("/api/health")
+async def api_health_check():
+    """API Health check endpoint."""
+    return {"message": "Safe-Plate API is running", "status": "healthy"}

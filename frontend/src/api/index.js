@@ -48,9 +48,9 @@ async function fetchApi(endpoint, options = {}, maxRetries = 3) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), mergedOptions.timeout);
 
-      const response = await fetch(url, { 
-        ...mergedOptions, 
-        signal: controller.signal 
+      const response = await fetch(url, {
+        ...mergedOptions,
+        signal: controller.signal
       });
 
       clearTimeout(timeoutId);
@@ -93,12 +93,12 @@ async function fetchApi(endpoint, options = {}, maxRetries = 3) {
           408,
           { type: 'timeout' }
         );
-        
+
         if (attempt < maxRetries) {
           console.warn(`Request timed out (attempt ${attempt}/${maxRetries}), retrying...`);
           continue;
         }
-        
+
         throw timeoutError;
       }
 
@@ -125,7 +125,7 @@ async function fetchApi(endpoint, options = {}, maxRetries = 3) {
 
       // Handle other unexpected errors
       console.error('Unexpected API error:', error);
-      
+
       if (attempt < maxRetries) {
         console.warn(`Unexpected error (attempt ${attempt}/${maxRetries}), retrying...`);
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -146,7 +146,7 @@ async function fetchApi(endpoint, options = {}, maxRetries = 3) {
  */
 export async function checkHealth() {
   try {
-    return await fetchApi('/', {}, 1); // No retries for health check
+    return await fetchApi('/api/health', {}, 1); // No retries for health check
   } catch (error) {
     console.error('Backend health check failed:', error);
     throw new APIError(
