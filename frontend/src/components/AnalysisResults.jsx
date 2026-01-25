@@ -21,15 +21,15 @@ function ScoreCircle({ score }) {
     };
 
     return (
-        <motion.div 
+        <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 200, damping: 15 }}
             className={clsx("relative flex items-center justify-center w-40 h-40 rounded-full border-4 mx-auto shadow-2xl", getColor(score))}
         >
             <div className="text-center">
-                <span className="text-5xl font-bold text-white drop-shadow-lg">{score}</span>
-                <span className="block text-xs uppercase tracking-wider font-semibold mt-1 opacity-90">Health Score</span>
+                <span className="text-5xl font-bold text-slate-800 dark:text-white drop-shadow-lg">{score}</span>
+                <span className="block text-xs uppercase tracking-wider font-semibold mt-1 opacity-90 text-slate-600 dark:text-slate-300">Health Score</span>
                 <span className={clsx("block text-xs font-medium mt-2", getColor(score).split(' ')[0])}>
                     {getScoreLabel(score)}
                 </span>
@@ -43,10 +43,10 @@ function ScoreCircle({ score }) {
 function IngredientCard({ ingredient }) {
     const getStatusColor = (category) => {
         switch (category) {
-            case 'green': return 'bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/50';
-            case 'yellow': return 'bg-yellow-500/10 border-yellow-500/20 hover:border-yellow-500/50';
-            case 'red': return 'bg-red-500/10 border-red-500/20 hover:border-red-500/50';
-            default: return 'bg-slate-800 border-slate-700';
+            case 'green': return 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 hover:border-emerald-300 dark:hover:border-emerald-500/50';
+            case 'yellow': return 'bg-yellow-50 dark:bg-yellow-500/10 border-yellow-200 dark:border-yellow-500/20 hover:border-yellow-300 dark:hover:border-yellow-500/50';
+            case 'red': return 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20 hover:border-red-300 dark:hover:border-red-500/50';
+            default: return 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
         }
     };
 
@@ -65,7 +65,7 @@ function IngredientCard({ ingredient }) {
                 <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                         {getIcon(ingredient.category)}
-                        <h4 className="font-medium text-slate-100 capitalize">{ingredient.name}</h4>
+                        <h4 className="font-medium text-slate-900 dark:text-slate-100 capitalize">{ingredient.name}</h4>
                     </div>
                     <p className="text-sm text-slate-400 leading-relaxed">{ingredient.description}</p>
                     {ingredient.is_sugar && (
@@ -91,23 +91,23 @@ export function AnalysisResults({ results, onReset, isHistoryView = false }) {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1 }}
                 >
-                    <Card className="p-8 md:col-span-1 text-center bg-gradient-to-br from-slate-900 via-slate-900/95 to-slate-800/50 backdrop-blur-xl border-slate-800 shadow-2xl">
-                        <h3 className="text-lg font-semibold text-slate-200 mb-8 tracking-wide">Overall Rating</h3>
+                    <Card className="p-8 md:col-span-1 text-center bg-white dark:bg-gradient-to-br dark:from-slate-900 dark:via-slate-900/95 dark:to-slate-800/50 backdrop-blur-xl border-slate-200 dark:border-slate-800 shadow-2xl">
+                        <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200 mb-8 tracking-wide">Overall Rating</h3>
                         <ScoreCircle score={health_score.score} />
                         <div className="mt-8 space-y-3">
-                            <p className="text-sm font-medium text-slate-300 leading-relaxed">
+                            <p className="text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
                                 {health_score.explanation.split('\n')[0]}
                             </p>
                             {health_score.explanation.includes('Details:') && (
                                 <details className="text-left mt-4">
-                                    <summary className="text-xs text-slate-400 cursor-pointer hover:text-slate-300 transition-colors font-medium">
+                                    <summary className="text-xs text-slate-500 dark:text-slate-400 cursor-pointer hover:text-slate-700 dark:hover:text-slate-300 transition-colors font-medium">
                                         View scoring details
                                     </summary>
-                                    <div className="mt-3 p-3 rounded-lg bg-slate-950/50 border border-slate-800 max-h-48 overflow-y-auto">
-                                        <div className="text-xs text-slate-400 space-y-1 font-mono">
+                                    <div className="mt-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 max-h-48 overflow-y-auto">
+                                        <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1 font-mono">
                                             {health_score.explanation.split('\n').slice(1).map((line, idx) => (
                                                 line.trim() && (
-                                                    <div key={idx} className="py-1 border-b border-slate-800/50 last:border-0">
+                                                    <div key={idx} className="py-1 border-b border-slate-200/50 dark:border-slate-800/50 last:border-0">
                                                         {line}
                                                     </div>
                                                 )
@@ -123,14 +123,14 @@ export function AnalysisResults({ results, onReset, isHistoryView = false }) {
                 {/* Stats & Summary */}
                 <div className="md:col-span-2 space-y-6">
                     <Card className="p-6">
-                        <h3 className="text-lg font-medium text-slate-300 mb-4">Analysis Summary</h3>
+                        <h3 className="text-lg font-medium text-slate-800 dark:text-slate-300 mb-4">Analysis Summary</h3>
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="p-4 rounded-xl bg-slate-950/50 border border-slate-800">
-                                <span className="block text-2xl font-bold text-white mb-1">{ingredients.length}</span>
+                            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
+                                <span className="block text-2xl font-bold text-slate-900 dark:text-white mb-1">{ingredients.length}</span>
                                 <span className="text-sm text-slate-500">Total Ingredients</span>
                             </div>
-                            <div className="p-4 rounded-xl bg-slate-950/50 border border-slate-800">
-                                <span className={clsx("block text-2xl font-bold mb-1", sugar_count > 0 ? "text-orange-400" : "text-emerald-400")}>
+                            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
+                                <span className={clsx("block text-2xl font-bold mb-1", sugar_count > 0 ? "text-orange-500 dark:text-orange-400" : "text-emerald-500 dark:text-emerald-400")}>
                                     {sugar_count}
                                 </span>
                                 <span className="text-sm text-slate-500">Added Sugars</span>
@@ -138,13 +138,13 @@ export function AnalysisResults({ results, onReset, isHistoryView = false }) {
                         </div>
 
                         {banned_ingredients && banned_ingredients.length > 0 && (
-                            <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20">
+                            <div className="mt-4 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20">
                                 <div className="flex items-center gap-2 mb-2">
                                     <XCircle className="w-5 h-5 text-red-500" />
-                                    <h4 className="font-medium text-red-400">Dietary Warnings</h4>
+                                    <h4 className="font-medium text-red-700 dark:text-red-400">Dietary Warnings</h4>
                                 </div>
-                                <p className="text-sm text-red-300/80">
-                                    Contains restricted ingredients: <span className="text-white font-medium">{banned_ingredients.join(', ')}</span>
+                                <p className="text-sm text-red-600/80 dark:text-red-300/80">
+                                    Contains restricted ingredients: <span className="text-red-800 dark:text-white font-medium">{banned_ingredients.join(', ')}</span>
                                 </p>
                             </div>
                         )}
@@ -153,7 +153,7 @@ export function AnalysisResults({ results, onReset, isHistoryView = false }) {
             </div>
 
             <div className="flex items-center justify-between pt-4">
-                <h3 className="text-xl font-bold text-white">Ingredient Breakdown</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Ingredient Breakdown</h3>
                 <div className="flex items-center gap-2">
                     {isHistoryView && (
                         <Button variant="ghost" onClick={onReset} className="text-sm">
@@ -175,9 +175,9 @@ export function AnalysisResults({ results, onReset, isHistoryView = false }) {
             </div>
 
             <div className="pt-8 flex justify-center">
-                <Button 
-                    onClick={onReset} 
-                    variant="secondary" 
+                <Button
+                    onClick={onReset}
+                    variant="secondary"
                     className="w-full md:w-auto min-w-[200px]"
                 >
                     {isHistoryView ? 'Back to History' : 'Start New Analysis'}
