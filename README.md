@@ -281,15 +281,6 @@ pytest
 - **Bonuses**: Beneficial ingredients like fiber and protein (+5)
 - **Range**: 0-100 with detailed explanations
 
-## Contributing
-
-This project was built for **DU Hacks 5.0** by **Runtime Rebels**. 
-
-For development:
-1. Check the `.kiro/specs/safe-plate/` directory for detailed requirements and design documentation
-2. See `conductor/` directory for coding guidelines and project workflow
-3. Follow the implementation plan in `.kiro/specs/safe-plate/tasks.md`
-
 ## Team
 
 **Runtime Rebels** - DU Hacks 5.0
