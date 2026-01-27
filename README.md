@@ -261,10 +261,11 @@ pytest
 ## Key Features in Detail
 
 ### 🔍 Ingredient Classification
-- **Static Database**: 50+ common food ingredients with health classifications
-- **AI Fallback**: Gemini Flash Latest analyzes unknown ingredients
-- **Color Coding**: 🟥 Harmful, 🟨 Caution, 🟩 Safe
-- **Plain English**: Clear explanations of what each ingredient is and why it's used
+- **Fine-Tuned Vision Model**: ResNet50 fine-tuned on the OpenFoodFacts global food dataset (2,600+ images) for direct ingredient recognition.
+- **Static Database**: 50+ common food ingredients with health classifications.
+- **AI Fallback**: Gemini Flash Latest analyzes unknown ingredients.
+- **Color Coding**: 🟥 Harmful, 🟨 Caution, 🟩 Safe.
+- **Plain English**: Clear explanations of what each ingredient is and why it's used.
 
 ### 🍬 Sugar Detection
 - **Alias Recognition**: Identifies 20+ sugar aliases (dextrose, corn syrup, maltose, etc.)

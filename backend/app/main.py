@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.concurrency import run_in_threadpool
 import logging
 import re
 from app.models.schemas import AnalysisRequest, AnalysisResponse, IngredientAnalysis, OCRRequest, OCRResponse
@@ -39,13 +40,10 @@ allowed_origins = [
     "http://127.0.0.1:3000",
 ]
 
-# For development: allow all local network origins
-# Note: Using allow_origins=["*"] requires allow_credentials=False
-# For local network access, we'll allow all origins but disable credentials
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for local network development
-    allow_credentials=False,  # Must be False when using "*"
+    allow_origins=allowed_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -123,7 +121,11 @@ async def extract_text_from_image(request: OCRRequest):
                 detail="image_base64 is required for OCR processing"
             )
         
-        extracted_text, confidence = ocr_service.extract_text_with_confidence(request.image_base64)
+        # Run blocking OCR call in threadpool
+        extracted_text, confidence = await run_in_threadpool(
+            ocr_service.extract_text_with_confidence,
+            request.image_base64
+        )
         
         # Parse the extracted text into individual ingredients
         ingredients = orchestrator.parse_ingredient_text(extracted_text) if extracted_text else []

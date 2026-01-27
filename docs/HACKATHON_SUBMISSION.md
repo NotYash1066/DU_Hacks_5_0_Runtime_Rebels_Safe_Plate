@@ -31,10 +31,10 @@ We implemented a **dual-layer OCR strategy** for maximum reliability:
 *   **Backend**: A heavy-lifting fallback using `pytesseract` + `OpenCV` image preprocessing (adaptive thresholding, noise reduction) to handle blurry or low-light photos.
 
 ### 2. Intelligent AI Pipeline 🤖
-*   **Model**: Google Gemini Flash Latest.
+*   **Vision Model (ResNet50)**: A custom fine-tuned ResNet50 model trained on the OpenFoodFacts global dataset (2,600+ labeled images). It performs direct visual recognition of ingredient lists before falling back to standard OCR.
+*   **NLP Model (Gemini Flash)**: Handles semantic understanding and correction of OCR text.
 *   **Resilience**: Custom retry logic with exponential backoff.
 *   **Batch Processing**: Ingredients are analyzed in parallel to minimize latency.
-*   **Fallback**: If AI is down, a heuristic rule-based engine takes over instantly.
 
 ### 3. Engineering Excellence 🧪
 *   **Property-Based Testing**: We use `Hypothesis` (Python) and `fast-check` principles to test thousands of edge cases automatically.
