@@ -9,6 +9,7 @@ import base64
 import io
 import logging
 import os
+import sys
 import tempfile
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -38,6 +39,10 @@ class IngredientModelService:
         """
         self.model = None
         self.model_available = False
+
+        if os.getenv("PYTEST_CURRENT_TEST") or os.getenv("SAFE_PLATE_TESTING") == "1" or "pytest" in sys.modules:
+            logger.info("Skipping ingredient model initialization in test mode.")
+            return
         
         if not DEPENDENCIES_AVAILABLE:
             error_msg = IMPORT_ERROR if IMPORT_ERROR else "Unknown import error"
@@ -70,7 +75,6 @@ class IngredientModelService:
                 return
             
             # Import the IngredientModel
-            import sys
             sys.path.insert(0, str(ingredient_test_dir))
             from ingredient_inference import IngredientModel
             
@@ -174,4 +178,3 @@ class IngredientModelService:
         """
         predictions = self.predict_from_base64(image_base64, top_k, threshold)
         return [ingredient for ingredient, _ in predictions]
-

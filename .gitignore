@@ -1,6 +1,11 @@
 /conductor
 /.kiro
+/.codex
 *.pyc
 /.vscode
 *.pyc
 backend/.env
+/backend/.venv
+/backend/.hypothesis
+/backend/.pytest_cache
+/backend/safe_plate.db

@@ -1,41 +1,68 @@
 import React from 'react';
-import { Activity, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { clsx } from 'clsx';
 
-export function StatusBadge({ status, onRetry }) {
-    const isConnected = status !== 'Backend not connected' && 
-                       status !== 'Backend not available' && 
-                       status !== 'Connection error' && 
-                       status !== 'checking...';
-    
-    const isChecking = status === 'checking...';
+function ServicePill({ name, available }) {
+  return (
+    <span
+      className={clsx(
+        'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium',
+        available
+          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+          : 'border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300',
+      )}
+    >
+      {name}
+    </span>
+  )
+}
 
-    return (
-        <div className={clsx(
-            "inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border transition-colors duration-300",
-            isConnected
-                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                : isChecking
-                ? "bg-yellow-500/10 border-yellow-500/20 text-yellow-400"
-                : "bg-red-500/10 border-red-500/20 text-red-400"
-        )}>
-            {isConnected ? (
-                <Wifi className="w-3 h-3" />
-            ) : isChecking ? (
-                <RefreshCw className="w-3 h-3 animate-spin" />
-            ) : (
-                <WifiOff className="w-3 h-3" />
-            )}
-            <span>{status}</span>
-            {onRetry && !isChecking && (
-                <button
-                    onClick={onRetry}
-                    className="ml-1 p-0.5 rounded hover:bg-red-500/20 transition-colors"
-                    title="Retry connection"
-                >
-                    <RefreshCw className="w-3 h-3" />
-                </button>
-            )}
+export function StatusBadge({ health, isChecking = false, onRetry }) {
+  const status = health?.status || (isChecking ? 'checking' : 'offline')
+  const services = health?.services || {}
+
+  const isHealthy = status === 'healthy'
+
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <div
+        className={clsx(
+          'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-300',
+          isChecking
+            ? 'border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300'
+            : isHealthy
+            ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+            : 'border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-300',
+        )}
+      >
+        {isChecking ? (
+          <RefreshCw className="h-3 w-3 animate-spin" />
+        ) : isHealthy ? (
+          <Wifi className="h-3 w-3" />
+        ) : (
+          <WifiOff className="h-3 w-3" />
+        )}
+        <span>{health?.message || (isChecking ? 'Checking backend' : 'Backend unavailable')}</span>
+        {onRetry && !isChecking && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="ml-1 rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10"
+            title="Retry backend check"
+          >
+            <RefreshCw className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+
+      {Object.keys(services).length > 0 && (
+        <div className="flex flex-wrap justify-end gap-1">
+          <ServicePill name="DB" available={services.database?.available} />
+          <ServicePill name="OCR" available={services.ocr?.available} />
+          <ServicePill name="Model" available={services.model?.available} />
+          <ServicePill name="Gemini" available={services.gemini?.available} />
         </div>
-    );
+      )}
+    </div>
+  )
 }

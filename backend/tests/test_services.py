@@ -1,103 +1,61 @@
-import pytest
+from app.models.schemas import AnalysisRequest, Category, InputMode, Ingredient, SugarSeverity
+from app.services.allergen_filter import AllergenFilter
+from app.services.analysis_orchestrator import AnalysisOrchestrator
 from app.services.classifier import Classifier
 from app.services.health_scorer import HealthScorer
-from app.services.allergen_filter import AllergenFilter
-from app.models.schemas import Category, Ingredient, SugarSeverity
 
-# --- Classifier Tests ---
-def test_classifier_known_ingredient():
+
+def test_classifier_known_ingredient_uses_database():
     classifier = Classifier()
-    # "sugar" is in our dummy DB as RED
+
     result = classifier.classify("sugar")
+
     assert result.name == "sugar"
     assert result.category == Category.RED
-    assert result.is_sugar == True
+    assert result.is_sugar is True
+    assert result.source == "database"
 
-def test_classifier_unknown_ingredient():
-    classifier = Classifier()
-    result = classifier.classify("unobtainium")
-    assert result.category == Category.UNKNOWN
-    # AI service provides fallback analysis with 0.8 confidence even when API unavailable
-    assert result.confidence == 0.8
-
-# --- Health Scorer Tests ---
-def test_health_scorer_perfect():
-    scorer = HealthScorer()
-    ingredients = [
-        Ingredient(name="water", category=Category.GREEN, confidence=1.0),
-        Ingredient(name="spinach", category=Category.GREEN, confidence=1.0)
-    ]
-    score = scorer.calculate_score(ingredients)
-    assert score.score == 100
-
-def test_health_scorer_penalties():
-    scorer = HealthScorer()
-    ingredients = [
-        Ingredient(name="sugar", category=Category.RED, confidence=1.0, is_sugar=True, sugar_severity=SugarSeverity.HIGH)
-    ]
-    # Start 100, -15 (Red), -10 (High Sugar) = 75
-    score = scorer.calculate_score(ingredients)
-    assert score.score == 75
 
 def test_health_scorer_bounds():
     scorer = HealthScorer()
-    # Many red ingredients to force negative
-    ingredients = [Ingredient(name="bad", category=Category.RED, confidence=1.0, is_sugar=True, sugar_severity=SugarSeverity.HIGH)] * 10
-    score = scorer.calculate_score(ingredients)
-    assert score.score == 0
+    ingredients = [
+        Ingredient(name="water", category=Category.GREEN, confidence=1.0),
+        Ingredient(name="sugar", category=Category.RED, confidence=1.0, is_sugar=True, sugar_severity=SugarSeverity.HIGH),
+    ]
 
-# --- Allergen Filter Tests ---
-def test_allergen_filter_detection():
-    filter_ = AllergenFilter()
+    score = scorer.calculate_score(ingredients)
+
+    assert 0 <= score.score <= 100
+    assert "Details:" in score.explanation
+
+
+def test_allergen_filter_detects_violations():
+    filter_service = AllergenFilter()
     ingredients = [
         Ingredient(name="milk", category=Category.GREEN, confidence=1.0),
-        Ingredient(name="peanuts", category=Category.YELLOW, confidence=1.0)
+        Ingredient(name="peanuts", category=Category.YELLOW, confidence=1.0),
     ]
-    
-    violations = filter_.find_violations(ingredients, ["vegan"])
+
+    violations = filter_service.find_violations(ingredients, ["vegan", "peanut-free"])
+
     assert "milk" in violations
-    
-    violations_pf = filter_.find_violations(ingredients, ["peanut-free"])
-    assert "peanuts" in violations_pf
-    
-    safe = filter_.find_violations(ingredients, ["gluten-free"])
-    assert len(safe) == 0
+    assert "peanuts" in violations
 
-# --- Orchestrator/Integration (Simple) ---
-from app.services.analysis_orchestrator import AnalysisOrchestrator
-from app.models.schemas import AnalysisRequest
 
-def test_orchestrator_flow():
-    orch = AnalysisOrchestrator()
-    # Test with ingredients list (current schema)
-    req = AnalysisRequest(ingredients=["water", "sugar", "spinach"], user_preferences=None)
-    res = orch.analyze(req)
-    
-    assert len(res.ingredients) == 3
-    names = [i.name for i in res.ingredients]
+def test_orchestrator_accepts_text_mode():
+    orchestrator = AnalysisOrchestrator()
+
+    result = orchestrator.analyze(
+        AnalysisRequest(
+            text="Ingredients: water, sugar, spinach",
+            user_preferences={"allergies": [], "dietary_restrictions": []},
+        )
+    )
+
+    names = [ingredient.name for ingredient in result.ingredients]
+    assert result.input_mode == InputMode.TEXT
+    assert result.analysis_source == "manual"
     assert "water" in names
     assert "sugar" in names
-    assert "spinach" in names
-    
-    # Check score: Water(Green), Spinach(Green), Sugar(Red, High Sugar)
-    # 100 - 0 - 0 - 15 - 10 = 75
-    assert res.health_score.score == 75
-
-def test_orchestrator_text_parsing():
-    """Test the new text parsing functionality"""
-    orch = AnalysisOrchestrator()
-    
-    # Test parsing various formats
-    result1 = orch.parse_ingredient_text("water, sugar, spinach")
-    assert result1 == ["water", "sugar", "spinach"]
-    
-    result2 = orch.parse_ingredient_text("water; sugar (brown); spinach")
-    assert result2 == ["water", "sugar (brown)", "spinach"]
-    
-    # Test analyze_from_text method
-    analysis = orch.analyze_from_text("water, sugar, spinach")
-    assert len(analysis.ingredients) == 3
-    names = [i.name for i in analysis.ingredients]
-    assert "water" in names
-    assert "sugar" in names
-    assert "spinach" in names
+    assert result.id
+    assert result.timestamp

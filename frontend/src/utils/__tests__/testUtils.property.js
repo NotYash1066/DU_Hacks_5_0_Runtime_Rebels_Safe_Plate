@@ -92,11 +92,11 @@ describe('Test Utils Property Tests', () => {
         // Property: All generated analyses should have complete valid structure
         expect(analysis).toHaveProperty('id');
         expect(analysis).toHaveProperty('timestamp');
+        expect(analysis).toHaveProperty('input_mode');
+        expect(analysis).toHaveProperty('analysis_source');
         expect(analysis).toHaveProperty('ingredients');
-        expect(analysis).toHaveProperty('sugar_analysis');
-        expect(analysis).toHaveProperty('allergen_analysis');
         expect(analysis).toHaveProperty('health_score');
-        expect(analysis).toHaveProperty('source');
+        expect(analysis).toHaveProperty('warnings');
         
         // Validate ingredients array
         expect(Array.isArray(analysis.ingredients)).toBe(true);
@@ -108,18 +108,17 @@ describe('Test Utils Property Tests', () => {
           expect(ingredient).toHaveProperty('name');
           expect(ingredient).toHaveProperty('category');
           expect(ingredient).toHaveProperty('confidence');
-          expect(['red', 'yellow', 'green']).toContain(ingredient.category);
+          expect(['red', 'yellow', 'green', 'unknown']).toContain(ingredient.category);
           expect(ingredient.confidence).toBeGreaterThanOrEqual(0.1);
           expect(ingredient.confidence).toBeLessThanOrEqual(1.0);
-          expect(['database', 'gemini']).toContain(ingredient.source);
+          expect(['database', 'gemini', 'heuristic']).toContain(ingredient.source);
         });
         
         // Validate health score
         expect(analysis.health_score.score).toBeGreaterThanOrEqual(0);
         expect(analysis.health_score.score).toBeLessThanOrEqual(100);
         
-        // Validate source
-        expect(['ocr', 'manual']).toContain(analysis.source);
+        expect(['text', 'ingredients', 'image']).toContain(analysis.input_mode);
       }
     ), { numRuns: 100 });
   });

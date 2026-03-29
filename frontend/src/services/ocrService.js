@@ -11,8 +11,10 @@ class OCRService {
     if (this.isInitialized) return;
 
     try {
+      if (this.progressCallback) this.progressCallback(15);
       this.worker = await createWorker('eng', 1);
       this.isInitialized = true;
+      if (this.progressCallback) this.progressCallback(40);
     } catch (error) {
       console.error('Failed to initialize OCR worker:', error);
       throw new Error('OCR initialization failed');
@@ -37,7 +39,9 @@ class OCRService {
     }
 
     try {
+      if (this.progressCallback) this.progressCallback(65);
       const result = await this.worker.recognize(imageFile);
+      if (this.progressCallback) this.progressCallback(100);
 
       return {
         text: result.data.text,

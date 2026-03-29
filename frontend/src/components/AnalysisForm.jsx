@@ -1,382 +1,354 @@
-import React, { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Camera, Upload, X, Eye, AlertCircle, CheckCircle } from 'lucide-react';
-import { Card } from '../ui/Card';
-import { Button } from '../ui/Button';
-import { PreferenceManager } from './PreferenceManager';
+import React, { useRef, useState } from 'react';
+import { AlertCircle, Camera, Image as ImageIcon, List, ScanText, Search, Type, Upload } from 'lucide-react';
 import { clsx } from 'clsx';
-import ocrService from '../services/ocrService';
+
+import { extractTextFromImage } from '../api';
 import { CameraCapture } from './CameraCapture';
+import { PreferenceManager } from './PreferenceManager';
+import ocrService from '../services/ocrService';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 
-export function AnalysisForm({ onSubmit, isLoading }) {
-    const [text, setText] = useState('');
-    const [userPreferences, setUserPreferences] = useState({ allergies: [], dietary_restrictions: [] });
-    const [image, setImage] = useState(null);
-    const [previewUrl, setPreviewUrl] = useState(null);
-    const [ocrResult, setOcrResult] = useState(null);
-    const [ocrProgress, setOcrProgress] = useState(0);
-    const [isProcessingOCR, setIsProcessingOCR] = useState(false);
-    const [ocrError, setOcrError] = useState(null);
-    const [showManualInput, setShowManualInput] = useState(false);
-    const [showCamera, setShowCamera] = useState(false);
-    const fileInputRef = useRef(null);
+const FORM_MODES = [
+  { id: 'text', label: 'Manual Text', icon: Type },
+  { id: 'ingredients', label: 'Ingredient List', icon: List },
+  { id: 'image', label: 'Image Scan', icon: ScanText },
+]
 
-    const handleImageUpload = async (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = async () => {
-                setImage(reader.result.split(',')[1]); // Store base64 without prefix
-                setPreviewUrl(reader.result);
+function parseIngredientList(text) {
+  return text
+    .split(/[\n,;]/)
+    .map((value) => value.trim())
+    .filter(Boolean)
+}
 
-                // Start OCR processing
-                await processOCR(file);
-            };
-            reader.readAsDataURL(file);
-        }
-    };
+export function AnalysisForm({ onSubmit, isLoading, health }) {
+  const [mode, setMode] = useState('text')
+  const [textInput, setTextInput] = useState('')
+  const [ingredientInput, setIngredientInput] = useState('')
+  const [userPreferences, setUserPreferences] = useState({ allergies: [], dietary_restrictions: [] })
+  const [image, setImage] = useState(null)
+  const [previewUrl, setPreviewUrl] = useState(null)
+  const [ocrResult, setOcrResult] = useState(null)
+  const [ocrProgress, setOcrProgress] = useState(0)
+  const [isProcessingOCR, setIsProcessingOCR] = useState(false)
+  const [ocrError, setOcrError] = useState(null)
+  const [showCamera, setShowCamera] = useState(false)
 
-    const handleCameraCapture = (base64Data, imageSrc) => {
-        setImage(base64Data);
-        setPreviewUrl(imageSrc);
-        setShowCamera(false);
+  const fileInputRef = useRef(null)
+  const userPreferencesRef = useRef(userPreferences)
 
-        // Convert base64 to file-like object for OCR processing
-        fetch(imageSrc)
-            .then(res => res.blob())
-            .then(blob => {
-                const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
-                processOCR(file);
-            });
-    };
+  const normalizeConfidence = (value) => (value <= 1 ? Math.round(value * 100) : Math.round(value))
 
-    const processOCR = async (imageFile) => {
-        setIsProcessingOCR(true);
-        setOcrError(null);
-        setOcrResult(null);
-        setOcrProgress(0);
+  const setModeSafely = (nextMode) => {
+    setMode(nextMode)
+  }
 
-        try {
-            const result = await ocrService.extractText(imageFile, setOcrProgress);
-            const ingredients = ocrService.parseIngredients(result.text);
+  const handleImageUpload = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
 
-            const ocrData = {
-                ...result,
-                ingredients,
-                rawText: result.text
-            };
+    const reader = new FileReader()
+    reader.onloadend = async () => {
+      const base64 = reader.result.split(',')[1]
+      setImage(base64)
+      setPreviewUrl(reader.result)
+      setModeSafely('image')
+      await processOCR(file, base64)
+    }
+    reader.readAsDataURL(file)
+  }
 
-            setOcrResult(ocrData);
+  const handleCameraCapture = async (base64Data, imageSrc) => {
+    setImage(base64Data)
+    setPreviewUrl(imageSrc)
+    setShowCamera(false)
+    setModeSafely('image')
 
-            // Auto-populate text field if OCR confidence is reasonable
-            if (result.confidence > 60 && ingredients.length > 0) {
-                setText(ingredients.join(', '));
-            } else {
-                // Low confidence - suggest manual input
-                setShowManualInput(true);
-            }
-        } catch (error) {
-            console.error('OCR processing failed:', error);
-            setOcrError(error.message);
-            setShowManualInput(true);
-        } finally {
-            setIsProcessingOCR(false);
-            setOcrProgress(0);
-        }
-    };
+    const response = await fetch(imageSrc)
+    const blob = await response.blob()
+    const file = new File([blob], 'camera-capture.jpg', { type: 'image/jpeg' })
+    await processOCR(file, base64Data)
+  }
 
-    const clearImage = () => {
-        setImage(null);
-        setPreviewUrl(null);
-        setOcrResult(null);
-        setOcrError(null);
-        setShowManualInput(false);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-    };
+  const processOCR = async (imageFile, base64Data) => {
+    setIsProcessingOCR(true)
+    setOcrError(null)
+    setOcrResult(null)
+    setOcrProgress(0)
 
-    const useOCRText = () => {
-        if (ocrResult && ocrResult.ingredients) {
-            setText(ocrResult.ingredients.join(', '));
-            setShowManualInput(false);
-        }
-    };
+    try {
+      const browserResult = await ocrService.extractText(imageFile, setOcrProgress)
+      const confidence = normalizeConfidence(browserResult.confidence)
+      const ingredients = ocrService.parseIngredients(browserResult.text)
 
-    const useManualInput = () => {
-        setShowManualInput(true);
-    };
+      setOcrResult({
+        extractedText: browserResult.text,
+        confidence,
+        ingredients,
+        source: 'browser-ocr',
+        warnings: [],
+      })
+    } catch (browserError) {
+      try {
+        const backendResult = await extractTextFromImage(base64Data)
+        setOcrResult({
+          extractedText: backendResult.extracted_text,
+          confidence: normalizeConfidence(backendResult.confidence),
+          ingredients: backendResult.ingredients || [],
+          source: backendResult.extraction_source || 'ocr',
+          warnings: backendResult.warnings || [],
+        })
+      } catch (backendError) {
+        console.error('OCR preview failed:', backendError)
+        setOcrError(backendError.message || 'OCR preview failed.')
+      }
+    } finally {
+      setIsProcessingOCR(false)
+      setOcrProgress(0)
+    }
+  }
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (!text && !image) return;
+  const clearImage = () => {
+    setImage(null)
+    setPreviewUrl(null)
+    setOcrResult(null)
+    setOcrError(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
 
-        const submissionData = {
-            text: text || null,
-            image_base64: image || null,
-            // Backend expects user_preferences object with allergies/restrictions lists
-            user_preferences: userPreferences
-        };
+  const switchImageToText = () => {
+    if (ocrResult?.extractedText) {
+      setTextInput(ocrResult.extractedText)
+    }
+    setModeSafely('text')
+  }
 
-        // Add OCR metadata if available
-        if (ocrResult) {
-            submissionData.ocr_confidence = ocrResult.confidence;
-            submissionData.ocr_source = ocrResult.source;
-        }
+  const switchImageToIngredients = () => {
+    if (ocrResult?.ingredients?.length) {
+      setIngredientInput(ocrResult.ingredients.join(', '))
+    }
+    setModeSafely('ingredients')
+  }
 
-        onSubmit(submissionData);
-    };
+  const handleSubmit = (event) => {
+    event.preventDefault()
 
-    return (
-        <Card className="p-6 max-w-2xl mx-auto">
-            <div className="text-center mb-8">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Analyze Your Food</h2>
-                <p className="text-slate-500 dark:text-slate-400">Choose how you want to check your ingredients</p>
-            </div>
+    const payload = { user_preferences: userPreferencesRef.current }
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+    if (mode === 'text') {
+      if (!textInput.trim()) return
+      payload.text = textInput.trim()
+    } else if (mode === 'ingredients') {
+      const ingredients = parseIngredientList(ingredientInput)
+      if (ingredients.length === 0) return
+      payload.ingredients = ingredients
+    } else {
+      if (!image) return
+      payload.image_base64 = image
+    }
 
-                <AnimatePresence mode="wait">
-                    {!previewUrl ? (
-                        <motion.div
-                            key="upload-options"
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            className="grid grid-cols-1 md:grid-cols-2 gap-4"
-                        >
-                            <label
-                                htmlFor="image-upload"
-                                className="flex flex-col items-center justify-center h-40 bg-slate-50 dark:bg-slate-900/50 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl hover:border-primary-500 dark:hover:border-primary-500 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all cursor-pointer group relative overflow-hidden"
-                            >
-                                <div className="absolute inset-0 bg-gradient-to-br from-primary-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                                <div className="p-4 bg-white dark:bg-slate-800 rounded-full mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xl shadow-black/5 dark:shadow-black/20">
-                                    <Upload className="w-6 h-6 text-primary-500 dark:text-primary-400" />
-                                </div>
-                                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">Upload Photo</span>
-                                <span className="text-xs text-slate-500 dark:text-slate-500 mt-1">Select from gallery</span>
-                            </label>
+    onSubmit(payload)
+  }
 
-                            <button
-                                type="button"
-                                onClick={() => setShowCamera(true)}
-                                className="flex flex-col items-center justify-center h-40 bg-slate-50 dark:bg-slate-900/50 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl hover:border-blue-500 dark:hover:border-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all cursor-pointer group relative overflow-hidden"
-                            >
-                                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                                <div className="p-4 bg-white dark:bg-slate-800 rounded-full mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xl shadow-black/5 dark:shadow-black/20">
-                                    <Camera className="w-6 h-6 text-blue-500 dark:text-blue-400" />
-                                </div>
-                                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">Take Photo</span>
-                                <span className="text-xs text-slate-500 dark:text-slate-500 mt-1">Use camera</span>
-                            </button>
-                        </motion.div>
-                    ) : (
-                        <motion.div
-                            key="preview-section"
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            layout
-                        >
-                            <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl">
-                                <div className="aspect-video relative flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
-                                    <img src={previewUrl} alt="Preview" className="max-h-64 w-auto object-contain shadow-lg" />
-                                    <button
-                                        type="button"
-                                        onClick={clearImage}
-                                        className="absolute top-3 right-3 p-2 bg-black/60 backdrop-blur-md rounded-full text-white hover:bg-black/80 transition-colors border border-white/10"
-                                    >
-                                        <X className="w-5 h-5" />
-                                    </button>
-                                </div>
+  const backendUnavailable = !health || health.status === 'offline'
+  const modelUnavailable = health?.services?.model && !health.services.model.available
+  const geminiUnavailable = health?.services?.gemini && !health.services.gemini.available
 
-                                {/* Processing State Overlay */}
-                                {isProcessingOCR && (
-                                    <div className="absolute inset-0 z-10 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-8">
-                                        <div className="w-full max-w-xs space-y-4 text-center">
-                                            <div className="inline-block p-4 rounded-full bg-primary-500/10 mb-2 relative">
-                                                <div className="absolute inset-0 animate-ping rounded-full bg-primary-500/20"></div>
-                                                <Search className="w-8 h-8 text-primary-400 animate-pulse" />
-                                            </div>
-                                            <div>
-                                                <h3 className="text-lg font-semibold text-white">Scanning Label...</h3>
-                                                <p className="text-sm text-slate-400 mt-1">Extracting ingredients from image</p>
-                                            </div>
-                                            <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                                                <div
-                                                    className="bg-primary-500 h-full rounded-full transition-all duration-300 ease-out"
-                                                    style={{ width: `${Math.max(5, ocrProgress)}%` }}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
+  const handlePreferencesChange = (nextPreferences) => {
+    userPreferencesRef.current = nextPreferences
+    setUserPreferences(nextPreferences)
+  }
 
-                            {/* OCR Results */}
-                            {!isProcessingOCR && (ocrResult || ocrError) && (
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0.95 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    className="mt-4"
-                                >
-                                    {ocrResult && (
-                                        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
-                                            <div className="flex items-center justify-between mb-4">
-                                                <div className="flex items-center gap-2">
-                                                    {ocrResult.confidence > 80 ? (
-                                                        <CheckCircle className="w-5 h-5 text-green-500" />
-                                                    ) : ocrResult.confidence > 60 ? (
-                                                        <Eye className="w-5 h-5 text-yellow-500" />
-                                                    ) : (
-                                                        <AlertCircle className="w-5 h-5 text-red-500" />
-                                                    )}
-                                                    <span className="font-medium text-slate-200">
-                                                        Ingredients Found
-                                                    </span>
-                                                </div>
-                                                <span className={clsx(
-                                                    "text-xs px-2.5 py-1 rounded-full font-medium border",
-                                                    ocrResult.confidence > 80 ? "bg-green-500/10 text-green-400 border-green-500/20" :
-                                                        ocrResult.confidence > 60 ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" :
-                                                            "bg-red-500/10 text-red-400 border-red-500/20"
-                                                )}>
-                                                    {Math.round(ocrResult.confidence)}% Confidence
-                                                </span>
-                                            </div>
+  return (
+    <Card className="mx-auto max-w-4xl p-6">
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Analyze Your Food</h2>
+        <p className="mt-2 text-slate-500 dark:text-slate-400">
+          Choose a submission mode, keep OCR as a preview aid, and let the backend perform the final analysis.
+        </p>
+      </div>
 
-                                            {ocrResult.ingredients.length > 0 ? (
-                                                <div className="space-y-4">
-                                                    <div className="bg-slate-950/50 rounded-lg p-3 border border-slate-800 max-h-32 overflow-y-auto">
-                                                        <div className="flex flex-wrap gap-2">
-                                                            {ocrResult.ingredients.map((ing, i) => (
-                                                                <span key={i} className="text-sm bg-slate-800 text-slate-300 px-2 py-1 rounded">
-                                                                    {ing}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex gap-3">
-                                                        <Button
-                                                            type="button"
-                                                            onClick={useOCRText}
-                                                            size="sm"
-                                                            className="flex-1"
-                                                        >
-                                                            Use These Ingredients
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            onClick={useManualInput}
-                                                            size="sm"
-                                                            variant="ghost"
-                                                            className="flex-1"
-                                                        >
-                                                            Edit Text
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            ) : (
-                                                <div className="text-center py-4">
-                                                    <p className="text-slate-400 mb-3 text-sm">No ingredients clearly visible.</p>
-                                                    <Button
-                                                        type="button"
-                                                        onClick={useManualInput}
-                                                        size="sm"
-                                                        variant="outline"
-                                                        className="w-full"
-                                                    >
-                                                        Enter Manually
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
+      <div className="mb-6 flex flex-wrap gap-3">
+        {FORM_MODES.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setModeSafely(id)}
+            className={clsx(
+              'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
+              mode === id
+                ? 'border-primary-500 bg-primary-500/10 text-primary-700 dark:text-primary-300'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-slate-600',
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
+      </div>
 
-                                    {/* OCR Error */}
-                                    {ocrError && (
-                                        <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex flex-col gap-3">
-                                            <div className="flex items-center gap-3">
-                                                <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
-                                                <span className="text-sm text-red-300">{ocrError}</span>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                onClick={useManualInput}
-                                                size="sm"
-                                                variant="outline"
-                                                className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300"
-                                            >
-                                                Enter Ingredients Manually
-                                            </Button>
-                                        </div>
-                                    )}
-                                </motion.div>
-                            )}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+      {(backendUnavailable || modelUnavailable || geminiUnavailable) && (
+        <div className="mb-6 rounded-2xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-sm text-yellow-800 dark:text-yellow-200">
+          {backendUnavailable && <p>The backend is unavailable. Submission and saved preferences will fail until it reconnects.</p>}
+          {!backendUnavailable && modelUnavailable && <p>The image model is unavailable, so image scans will rely on OCR fallback.</p>}
+          {!backendUnavailable && geminiUnavailable && <p>Gemini enrichment is unavailable, so unknown ingredients will fall back to heuristics.</p>}
+        </div>
+      )}
 
-                {/* Hidden File Input */}
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="hidden"
-                    id="image-upload"
-                />
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {mode === 'image' && (
+          <div className="space-y-4">
+            {!previewUrl ? (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <label
+                  htmlFor="image-upload"
+                  className="relative flex h-40 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-600 transition-colors hover:border-primary-500 hover:bg-primary-500/5 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300 dark:hover:border-primary-500"
+                >
+                  <div className="mb-3 rounded-full bg-white p-4 shadow-lg dark:bg-slate-800">
+                    <Upload className="h-6 w-6 text-primary-500" />
+                  </div>
+                  <span className="font-semibold">Upload Photo</span>
+                  <span className="mt-1 text-xs text-slate-500">Select an ingredient label image</span>
+                </label>
 
-                {/* Manual Input Section */}
-                {(showManualInput || !previewUrl) && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="space-y-4"
+                <button
+                  type="button"
+                  onClick={() => setShowCamera(true)}
+                  className="flex h-40 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-600 transition-colors hover:border-blue-500 hover:bg-blue-500/5 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300 dark:hover:border-blue-500"
+                >
+                  <div className="mb-3 rounded-full bg-white p-4 shadow-lg dark:bg-slate-800">
+                    <Camera className="h-6 w-6 text-blue-500" />
+                  </div>
+                  <span className="font-semibold">Take Photo</span>
+                  <span className="mt-1 text-xs text-slate-500">Use your device camera</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 dark:border-slate-800">
+                  <div className="relative flex aspect-video items-center justify-center bg-slate-950/80">
+                    <img src={previewUrl} alt="Ingredient label preview" className="max-h-72 w-auto object-contain" />
+                    <button
+                      type="button"
+                      onClick={clearImage}
+                      className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white transition-colors hover:bg-black/80"
                     >
-                        <div className="relative py-2">
-                            <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-slate-200 dark:border-slate-800"></div>
-                            </div>
-                            <div className="relative flex justify-center text-xs uppercase">
-                                <span className="bg-white dark:bg-slate-900 px-2 text-slate-500">
-                                    {previewUrl ? 'Edit ingredients' : 'Or type ingredients'}
-                                </span>
-                            </div>
-                        </div>
+                      <AlertCircle className="h-4 w-4" />
+                    </button>
+                  </div>
 
-                        <div className="space-y-2">
-                            <textarea
-                                placeholder="e.g. Sugar, Water, High Fructose Corn Syrup..."
-                                value={text}
-                                onChange={(e) => setText(e.target.value)}
-                                className="w-full bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors min-h-[100px] resize-y"
-                            />
-                        </div>
-                    </motion.div>
-                )}
-
-                <div className="space-y-4">
-                    <PreferenceManager
-                        onPreferencesChange={setUserPreferences}
-                        className="mb-4"
-                    />
+                  {isProcessingOCR && (
+                    <div className="space-y-3 border-t border-slate-800 p-4 text-white">
+                      <div className="flex items-center gap-3">
+                        <ImageIcon className="h-5 w-5 text-primary-400" />
+                        <span className="font-medium">Generating OCR preview...</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-full rounded-full bg-primary-500 transition-all duration-300" style={{ width: `${Math.max(5, ocrProgress)}%` }} />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                <Button
-                    type="submit"
-                    isLoading={isLoading}
-                    className="w-full py-4 text-lg"
-                    disabled={!text && !image}
-                >
-                    <Search className="w-5 h-5 mr-2" />
-                    Analyze Ingredients
-                </Button>
-            </form>
+                {ocrResult && !isProcessingOCR && (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/40">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-semibold text-slate-900 dark:text-slate-100">OCR Preview</h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                          Source: {ocrResult.source} • Confidence: {ocrResult.confidence}%
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" onClick={switchImageToText}>
+                          Edit As Text
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" onClick={switchImageToIngredients}>
+                          Use Ingredient List
+                        </Button>
+                      </div>
+                    </div>
 
-            {showCamera && (
-                <CameraCapture
-                    onCapture={handleCameraCapture}
-                    onClose={() => setShowCamera(false)}
-                />
+                    {ocrResult.extractedText && (
+                      <div className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+                        {ocrResult.extractedText}
+                      </div>
+                    )}
+
+                    {ocrResult.warnings?.length > 0 && (
+                      <div className="mt-3 rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-3 py-2 text-xs text-yellow-800 dark:text-yellow-200">
+                        {ocrResult.warnings.join(' ')}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {ocrError && (
+                  <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-200">
+                    {ocrError}
+                  </div>
+                )}
+              </div>
             )}
-        </Card>
-    );
+
+            <input
+              ref={fileInputRef}
+              id="image-upload"
+              aria-label="Click to upload photo"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageUpload}
+            />
+          </div>
+        )}
+
+        {mode === 'text' && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Paste ingredient label text</label>
+            <textarea
+              placeholder="e.g. Ingredients: Water, Sugar, High Fructose Corn Syrup..."
+              value={textInput}
+              onChange={(event) => setTextInput(event.target.value)}
+              className="min-h-[140px] w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-200"
+            />
+          </div>
+        )}
+
+        {mode === 'ingredients' && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Enter ingredient list</label>
+            <textarea
+              placeholder="e.g. Water, Sugar, Citric Acid"
+              value={ingredientInput}
+              onChange={(event) => setIngredientInput(event.target.value)}
+              className="min-h-[140px] w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-200"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Separate ingredients with commas or line breaks.
+            </p>
+          </div>
+        )}
+
+        <PreferenceManager onPreferencesChange={handlePreferencesChange} />
+
+        <Button
+          type="submit"
+          isLoading={isLoading}
+          className="w-full py-4 text-lg"
+          disabled={
+            (mode === 'text' && !textInput.trim()) ||
+            (mode === 'ingredients' && parseIngredientList(ingredientInput).length === 0) ||
+            (mode === 'image' && !image)
+          }
+        >
+          <Search className="mr-2 h-5 w-5" />
+          Analyze Ingredients
+        </Button>
+      </form>
+
+      {showCamera && <CameraCapture onCapture={handleCameraCapture} onClose={() => setShowCamera(false)} />}
+    </Card>
+  )
 }
