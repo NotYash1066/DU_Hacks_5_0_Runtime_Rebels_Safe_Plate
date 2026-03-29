@@ -1,0 +1,32 @@
+{
+  "high": [
+    "sugar",
+    "corn syrup",
+    "high fructose corn syrup",
+    "fructose",
+    "dextrose",
+    "glucose",
+    "maltose",
+    "sucrose",
+    "maltodextrin"
+  ],
+  "medium": [
+    "honey",
+    "agave",
+    "maple syrup",
+    "nectar",
+    "fruit juice concentrate",
+    "cane juice",
+    "molasses",
+    "caramel"
+  ],
+  "low": [
+    "aspartame",
+    "sucralose",
+    "xylitol",
+    "sorbitol",
+    "stevia",
+    "monk fruit",
+    "saccharin"
+  ]
+}

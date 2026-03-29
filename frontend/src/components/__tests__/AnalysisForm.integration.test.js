@@ -1,104 +1,81 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { AnalysisForm } from '../AnalysisForm';
+import React from 'react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-// Mock the OCR service
+import { AnalysisForm } from '../AnalysisForm'
+import { updatePreferences } from '../../api'
+
+jest.mock('../../api', () => ({
+  extractTextFromImage: jest.fn(),
+  getPreferences: jest.fn().mockResolvedValue({ allergies: [], dietary_restrictions: [] }),
+  updatePreferences: jest.fn().mockResolvedValue({ allergies: [], dietary_restrictions: [] }),
+}))
+
 jest.mock('../../services/ocrService', () => ({
   extractText: jest.fn(),
-  parseIngredients: jest.fn()
-}));
-
-// Mock sessionStorage
-const mockSessionStorage = {
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  clear: jest.fn()
-};
+  parseIngredients: jest.fn((text) => text.split(',').map((value) => value.trim()).filter(Boolean)),
+}))
 
 Object.defineProperty(window, 'sessionStorage', {
-  value: mockSessionStorage
-});
+  value: {
+    getItem: jest.fn(() => null),
+    setItem: jest.fn(),
+    removeItem: jest.fn(),
+  },
+})
 
-describe('AnalysisForm Integration with PreferenceManager', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockSessionStorage.getItem.mockReturnValue(null);
-  });
+describe('AnalysisForm', () => {
+  test('submits text mode payload with preferences', async () => {
+    const onSubmit = jest.fn()
 
-  test('submits form with user preferences from PreferenceManager', async () => {
-    const mockOnSubmit = jest.fn();
-    render(<AnalysisForm onSubmit={mockOnSubmit} isLoading={false} />);
-    
-    // Enter ingredient text
-    const textArea = screen.getByPlaceholderText(/e.g. Sugar, Water/);
-    fireEvent.change(textArea, { target: { value: 'Sugar, Water, Salt' } });
-    
-    // Expand preferences and select some options
-    fireEvent.click(screen.getByText('Expand'));
-    fireEvent.click(screen.getByText('Gluten'));
-    fireEvent.click(screen.getByText('Vegan'));
-    
-    // Submit the form
-    fireEvent.click(screen.getByText('Analyze Ingredients'));
-    
-    expect(mockOnSubmit).toHaveBeenCalledWith({
-      text: 'Sugar, Water, Salt',
-      image_base64: null,
-      user_preferences: {
-        allergies: ['gluten'],
-        dietary_restrictions: ['vegan']
-      }
-    });
-  });
+    render(<AnalysisForm onSubmit={onSubmit} isLoading={false} health={{ status: 'healthy', services: {} }} />)
 
-  test('loads saved preferences on form mount', () => {
-    mockSessionStorage.getItem.mockImplementation((key) => {
-      if (key === 'safeplate_allergies') return JSON.stringify(['peanuts']);
-      if (key === 'safeplate_dietary_restrictions') return JSON.stringify(['vegetarian']);
-      if (key === 'safeplate_preferences_timestamp') return new Date().toISOString();
-      return null;
-    });
+    await waitFor(() => {
+      expect(updatePreferences).toHaveBeenCalled()
+    })
 
-    const mockOnSubmit = jest.fn();
-    render(<AnalysisForm onSubmit={mockOnSubmit} isLoading={false} />);
-    
-    // Check that preferences are loaded and displayed
-    expect(screen.getByText('2 preferences selected')).toBeInTheDocument();
-    
-    // Enter ingredient text and submit
-    const textArea = screen.getByPlaceholderText(/e.g. Sugar, Water/);
-    fireEvent.change(textArea, { target: { value: 'Flour, Eggs' } });
-    fireEvent.click(screen.getByText('Analyze Ingredients'));
-    
-    expect(mockOnSubmit).toHaveBeenCalledWith({
-      text: 'Flour, Eggs',
-      image_base64: null,
-      user_preferences: {
-        allergies: ['peanuts'],
-        dietary_restrictions: ['vegetarian']
-      }
-    });
-  });
+    fireEvent.change(
+      screen.getByPlaceholderText(/Ingredients: Water, Sugar/i),
+      { target: { value: 'Ingredients: Water, Sugar' } },
+    )
 
-  test('submits empty preferences when none are selected', () => {
-    const mockOnSubmit = jest.fn();
-    render(<AnalysisForm onSubmit={mockOnSubmit} isLoading={false} />);
-    
-    // Enter ingredient text
-    const textArea = screen.getByPlaceholderText(/e.g. Sugar, Water/);
-    fireEvent.change(textArea, { target: { value: 'Water, Salt' } });
-    
-    // Submit without selecting any preferences
-    fireEvent.click(screen.getByText('Analyze Ingredients'));
-    
-    expect(mockOnSubmit).toHaveBeenCalledWith({
-      text: 'Water, Salt',
-      image_base64: null,
-      user_preferences: {
-        allergies: [],
-        dietary_restrictions: []
-      }
-    });
-  });
-});
+    fireEvent.click(screen.getByText('Expand'))
+    fireEvent.click(screen.getByText('Gluten'))
+    fireEvent.click(screen.getByText('Vegan'))
+    await waitFor(() => {
+      expect(screen.getByText('2 preferences selected')).toBeInTheDocument()
+    })
+    fireEvent.click(screen.getByText('Analyze Ingredients'))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith({
+        text: 'Ingredients: Water, Sugar',
+        user_preferences: {
+          allergies: ['gluten'],
+          dietary_restrictions: ['vegan'],
+        },
+      })
+    })
+  })
+
+  test('submits ingredient list mode payload', async () => {
+    const onSubmit = jest.fn()
+
+    render(<AnalysisForm onSubmit={onSubmit} isLoading={false} health={{ status: 'healthy', services: {} }} />)
+
+    fireEvent.click(screen.getByText('Ingredient List'))
+    fireEvent.change(screen.getByPlaceholderText(/Water, Sugar, Citric Acid/i), {
+      target: { value: 'Water\nSugar\nCitric Acid' },
+    })
+    fireEvent.click(screen.getByText('Analyze Ingredients'))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith({
+        ingredients: ['Water', 'Sugar', 'Citric Acid'],
+        user_preferences: {
+          allergies: [],
+          dietary_restrictions: [],
+        },
+      })
+    })
+  })
+})

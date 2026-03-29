@@ -1,0 +1,16 @@
+{
+  "vegan": ["milk", "egg", "honey", "beef", "chicken", "pork", "fish", "gelatin", "whey", "casein", "lactose"],
+  "vegetarian": ["beef", "chicken", "pork", "fish", "gelatin"],
+  "gluten": ["wheat", "barley", "rye", "malt", "flour", "pasta", "bread"],
+  "gluten-free": ["wheat", "barley", "rye", "malt", "flour", "pasta", "bread"],
+  "peanuts": ["peanut", "groundnut"],
+  "peanut-free": ["peanut", "groundnut", "nut"],
+  "dairy-free": ["milk", "cheese", "yogurt", "butter", "cream", "whey", "casein", "lactose"],
+  "lactose": ["milk", "lactose", "whey", "casein"],
+  "soy": ["soy", "tofu", "tempeh", "edamame"],
+  "soy-free": ["soy", "tofu", "tempeh", "edamame"],
+  "eggs": ["egg", "albumin"],
+  "fish": ["fish", "anchovy", "salmon", "tuna"],
+  "shellfish": ["shrimp", "crab", "lobster", "shellfish"],
+  "sugar-free": ["sugar", "syrup", "corn syrup", "fructose", "glucose", "sucrose", "dextrose", "honey", "agave", "nectar", "cane juice", "maltose", "molasses", "caramel", "fruit juice concentrate"]
+}

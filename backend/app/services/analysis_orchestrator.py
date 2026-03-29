@@ -1,16 +1,26 @@
-from app.models.schemas import AnalysisRequest, AnalysisResponse, Ingredient, Category, SugarSeverity, UserPreferences
-from typing import List, Optional
-import logging
-from app.services.ocr_service import OCRService
-from app.services.ingredient_parser import IngredientParser
-from app.services.classifier import Classifier
-from app.services.sugar_detector import SugarDetector
-from app.services.allergen_filter import AllergenFilter
-from app.services.health_scorer import HealthScorer
-from app.storage.session_store import SessionStore
-from app.services.ingredient_model_service import IngredientModelService
+import uuid
+from datetime import datetime
+from typing import List
 
-logger = logging.getLogger(__name__)
+from app.core.config import MODEL_CONFIDENCE_THRESHOLD, MODEL_MIN_PREDICTIONS, MODEL_TOP_K
+from app.models.schemas import (
+    AnalysisRequest,
+    AnalysisResponse,
+    AnalysisScore,
+    AnalysisSource,
+    InputMode,
+    OCRResponse,
+    UserPreferences,
+)
+from app.services.allergen_filter import AllergenFilter
+from app.services.classifier import Classifier
+from app.services.health_scorer import HealthScorer
+from app.services.ingredient_model_service import IngredientModelService
+from app.services.ingredient_parser import IngredientParser
+from app.services.ocr_service import OCRService
+from app.services.sugar_detector import SugarDetector
+from app.storage.session_store import SessionStore
+
 
 class AnalysisOrchestrator:
     def __init__(self):
@@ -23,154 +33,183 @@ class AnalysisOrchestrator:
         self.scorer = HealthScorer()
         self.session_store = SessionStore()
 
-    def analyze(self, request: AnalysisRequest) -> AnalysisResponse:
-        # Get ingredients from request - either directly provided or via OCR
-        ingredient_names = []
-        
+    def _resolve_input_mode(self, request: AnalysisRequest) -> InputMode:
+        populated_sources = []
+        if request.text and request.text.strip():
+            populated_sources.append(InputMode.TEXT)
         if request.ingredients:
-            # Use directly provided ingredients
-            ingredient_names = request.ingredients
-        elif request.image_base64:
-            # Try to extract ingredients from image using ML model first, fallback to OCR
-            ingredient_names = []
-            
-            # First, try using the ML model for direct ingredient prediction
-            if self.ingredient_model_service.is_available():
-                try:
-                    logger.info("Attempting to predict ingredients using ML model")
-                    predictions = self.ingredient_model_service.predict_from_base64(
-                        request.image_base64,
-                        top_k=15,
-                        threshold=0.05
-                    )
-                    if predictions:
-                        # Extract ingredient names from predictions
-                        ingredient_names = [ingredient for ingredient, confidence in predictions]
-                        logger.info(f"ML model predicted {len(ingredient_names)} ingredients")
-                except Exception as e:
-                    logger.warning(f"ML model prediction failed, falling back to OCR: {str(e)}")
-            
-            # If ML model didn't work or isn't available, try OCR
-            if not ingredient_names:
-                try:
-                    logger.info("Attempting to extract ingredients using OCR")
-                    extracted_text = self.ocr_service.extract_text(request.image_base64)
-                    if extracted_text:
-                        ingredient_names = self.parse_ingredient_text(extracted_text)
-                        logger.info(f"OCR extracted {len(ingredient_names)} ingredients")
-                    else:
-                        # Return empty response if OCR extraction failed
-                        return AnalysisResponse(
-                            ingredients=[],
-                            health_score={"score": 0, "explanation": "Could not extract ingredients from image. Please try a clearer image or enter ingredients manually."},
-                            sugar_count=0,
-                            banned_ingredients=[]
-                        )
-                except Exception as e:
-                    # Return error response if OCR processing fails
-                    logger.error(f"OCR processing failed: {str(e)}")
-                    return AnalysisResponse(
-                        ingredients=[],
-                        health_score={"score": 0, "explanation": f"Image processing error: {str(e)}. Please try a different image or enter ingredients manually."},
-                        sugar_count=0,
-                        banned_ingredients=[]
-                    )
-        
-        # If no direct ingredients but text provided, parse it
-        if not ingredient_names and request.text:
-             ingredient_names = self.parse_ingredient_text(request.text)
-        
-        if not ingredient_names:
-            # Return empty response if no ingredients provided
-            return AnalysisResponse(
-                ingredients=[],
-                health_score={"score": 0, "explanation": "No ingredients found. Please provide text or an image."},
-                sugar_count=0,
-                banned_ingredients=[]
-            )
+            populated_sources.append(InputMode.INGREDIENTS)
+        if request.image_base64 and request.image_base64.strip():
+            populated_sources.append(InputMode.IMAGE)
 
-        # 3. Classify & Enrich Ingredients
-        classified_ingredients = self.classifier.classify_batch(ingredient_names)
-        
-        # Post-process for sugar detection/enrichment logic
-        final_ingredients = []
-        sugar_count = 0
-        
-        for ingredient in classified_ingredients:
-            # Refine unknown ingredients or verify sugar status
-            if ingredient.category == Category.UNKNOWN:
-                # Basic check if it is a sugar not in DB
-                if self.sugar_detector.is_sugar(ingredient.name):
-                     ingredient.is_sugar = True
-                     # If existing severity is none, check detector
-                     if ingredient.sugar_severity == SugarSeverity.NONE:
-                        ingredient.sugar_severity = self.sugar_detector.get_severity(ingredient.name, False)
-            
-            # Double check sugar count
-            if ingredient.is_sugar:
-                sugar_count += 1
-                
-            final_ingredients.append(ingredient)
-            
-        classified_ingredients = final_ingredients
+        if len(populated_sources) != 1:
+            raise ValueError("Provide exactly one of text, ingredients, or image_base64.")
 
-        # 4. Filter Allergens
-        user_restrictions = []
-        if request.user_preferences:
-            user_restrictions = request.user_preferences.allergies + request.user_preferences.dietary_restrictions
-        
-        banned = self.allergen_filter.find_violations(classified_ingredients, user_restrictions)
-        
-        # 5. Calculate Score
-        score = self.scorer.calculate_score(classified_ingredients)
-        
+        return populated_sources[0]
+
+    def _build_response(
+        self,
+        input_mode: InputMode,
+        analysis_source: str,
+        ingredients,
+        warnings,
+        banned_ingredients,
+        raw_input: str | None,
+    ) -> AnalysisResponse:
         response = AnalysisResponse(
-            ingredients=classified_ingredients,
-            health_score=score,
-            sugar_count=sugar_count,
-            banned_ingredients=banned
+            id=str(uuid.uuid4()),
+            timestamp=datetime.utcnow(),
+            input_mode=input_mode,
+            analysis_source=analysis_source,
+            ingredients=ingredients,
+            health_score=self.scorer.calculate_score(ingredients)
+            if ingredients
+            else AnalysisScore(score=0, explanation="No ingredients found to analyze."),
+            sugar_count=sum(1 for ingredient in ingredients if ingredient.is_sugar),
+            banned_ingredients=banned_ingredients,
+            warnings=warnings,
         )
-        
-        # 6. Save to History
-        self.session_store.add_scan(response)
-        
+        self.session_store.add_scan(response, raw_input=raw_input)
         return response
 
+    def _accept_model_predictions(self, predictions):
+        filtered = [(name, confidence) for name, confidence in predictions if confidence >= MODEL_CONFIDENCE_THRESHOLD]
+        if len(filtered) < MODEL_MIN_PREDICTIONS:
+            return []
+        return [name for name, _confidence in filtered]
+
     def parse_ingredient_text(self, text: str) -> List[str]:
-        """
-        Parse raw ingredient text into individual ingredient names.
-        This method uses the IngredientParser to handle various formatting.
-        
-        Args:
-            text: Raw ingredient text (comma-separated, semicolon-separated, etc.)
-            
-        Returns:
-            List of individual ingredient names
-        """
         return self.parser.parse(text)
 
-    def analyze_from_text(self, text: str, user_preferences: Optional[UserPreferences] = None) -> AnalysisResponse:
-        """
-        Analyze ingredients from raw text input.
-        This method combines text parsing with ingredient analysis.
-        
-        Args:
-            text: Raw ingredient text to parse and analyze
-            user_preferences: Optional user dietary preferences
-            
-        Returns:
-            Complete analysis response
-        """
-        # Parse the text into individual ingredients
-        ingredient_names = self.parse_ingredient_text(text)
-        
-        # Create a request object and analyze
-        request = AnalysisRequest(
-            ingredients=ingredient_names,
-            user_preferences=user_preferences
+    def extract_ocr_preview(self, image_base64: str) -> OCRResponse:
+        warnings = []
+
+        if not self.ocr_service.tesseract_available:
+            warnings.append("Backend OCR is unavailable. Install Tesseract to enable server-side OCR.")
+            return OCRResponse(
+                extracted_text="",
+                confidence=0.0,
+                ingredients=[],
+                extraction_source="ocr",
+                warnings=warnings,
+            )
+
+        extracted_text, confidence = self.ocr_service.extract_text_with_confidence(image_base64)
+        ingredients = self.parse_ingredient_text(extracted_text) if extracted_text else []
+
+        if not extracted_text:
+            warnings.append("No readable text was extracted from the image.")
+
+        return OCRResponse(
+            extracted_text=extracted_text,
+            confidence=confidence,
+            ingredients=ingredients,
+            extraction_source="ocr",
+            warnings=warnings,
         )
-        
-        return self.analyze(request)
+
+    def analyze(self, request: AnalysisRequest) -> AnalysisResponse:
+        input_mode = self._resolve_input_mode(request)
+        warnings = []
+        ingredient_names = []
+        raw_input = None
+        analysis_source = AnalysisSource.MANUAL.value
+
+        if input_mode == InputMode.TEXT:
+            raw_input = request.text.strip()
+            ingredient_names = self.parse_ingredient_text(raw_input)
+        elif input_mode == InputMode.INGREDIENTS:
+            ingredient_names = [ingredient.strip() for ingredient in request.ingredients or [] if ingredient and ingredient.strip()]
+            raw_input = ", ".join(ingredient_names)
+        else:
+            raw_input = "[image]"
+            analysis_source = AnalysisSource.MODEL.value
+
+            if self.ingredient_model_service.is_available():
+                try:
+                    predictions = self.ingredient_model_service.predict_from_base64(
+                        request.image_base64,
+                        top_k=MODEL_TOP_K,
+                        threshold=MODEL_CONFIDENCE_THRESHOLD,
+                    )
+                    ingredient_names = self._accept_model_predictions(predictions)
+                    if not ingredient_names:
+                        warnings.append(
+                            "Image model predictions did not meet the confidence policy, so OCR was used instead."
+                        )
+                except Exception as exc:
+                    warnings.append(f"Image model failed; using OCR fallback. ({exc})")
+            else:
+                warnings.append("Image model unavailable; using OCR fallback.")
+
+            if not ingredient_names:
+                analysis_source = AnalysisSource.OCR.value
+                extracted_text, confidence = self.ocr_service.extract_text_with_confidence(request.image_base64)
+                if not extracted_text:
+                    warnings.append("OCR could not extract readable ingredients from the image.")
+                    return self._build_response(
+                        input_mode=input_mode,
+                        analysis_source=analysis_source,
+                        ingredients=[],
+                        warnings=warnings,
+                        banned_ingredients=[],
+                        raw_input=raw_input,
+                    )
+                if confidence < 0.6:
+                    warnings.append("OCR confidence is low. Verify the extracted ingredients before trusting the result.")
+                ingredient_names = self.parse_ingredient_text(extracted_text)
+                raw_input = extracted_text
+
+        if not ingredient_names:
+            warnings.append("No ingredients were found in the submitted input.")
+            return self._build_response(
+                input_mode=input_mode,
+                analysis_source=analysis_source,
+                ingredients=[],
+                warnings=warnings,
+                banned_ingredients=[],
+                raw_input=raw_input,
+            )
+
+        classified_ingredients = self.classifier.classify_batch(ingredient_names)
+
+        for ingredient in classified_ingredients:
+            if ingredient.category.value == "unknown" and self.sugar_detector.is_sugar(ingredient.name):
+                ingredient.is_sugar = True
+                ingredient.sugar_severity = self.sugar_detector.get_severity(ingredient.name, False)
+
+        if any(ingredient.source == "heuristic" for ingredient in classified_ingredients):
+            warnings.append("Some ingredients used heuristic classification because Gemini was unavailable or failed.")
+
+        if input_mode == InputMode.IMAGE and any(ingredient.source == "gemini" for ingredient in classified_ingredients):
+            if analysis_source == AnalysisSource.MODEL.value:
+                analysis_source = AnalysisSource.MODEL_GEMINI.value
+            else:
+                analysis_source = AnalysisSource.OCR_GEMINI.value
+
+        user_preferences = request.user_preferences or UserPreferences()
+        user_restrictions = user_preferences.allergies + user_preferences.dietary_restrictions
+        banned_ingredients = self.allergen_filter.find_violations(classified_ingredients, user_restrictions)
+        if banned_ingredients:
+            warnings.append("One or more ingredients violate the saved dietary preferences.")
+
+        return self._build_response(
+            input_mode=input_mode,
+            analysis_source=analysis_source,
+            ingredients=classified_ingredients,
+            warnings=warnings,
+            banned_ingredients=banned_ingredients,
+            raw_input=raw_input,
+        )
 
     def get_history(self):
         return self.session_store.get_history()
+
+    def get_preferences(self) -> UserPreferences:
+        return self.session_store.get_preferences()
+
+    def update_preferences(self, preferences: UserPreferences) -> UserPreferences:
+        return self.session_store.update_preferences(preferences)
+
+    def analyze_single_ingredient(self, ingredient_name: str):
+        return self.classifier.classify(ingredient_name)

@@ -1,252 +1,174 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { History, Clock, ChevronRight, AlertTriangle, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
-import { Card } from '../ui/Card';
-import { Button } from '../ui/Button';
-import { getHistory } from '../api';
+import React, { useEffect, useState } from 'react';
+import { ChevronRight, Clock, History, RefreshCw, XCircle } from 'lucide-react';
 import { clsx } from 'clsx';
 
-function HistoryItem({ scan, onSelect, isSelected }) {
-    const getScoreColor = (score) => {
-        if (score >= 80) return 'text-emerald-500';
-        if (score >= 50) return 'text-yellow-500';
-        return 'text-red-500';
-    };
+import { getHistory } from '../api';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
 
-    const getScoreBgColor = (score) => {
-        if (score >= 80) return 'bg-emerald-500/10 border-emerald-500/20';
-        if (score >= 50) return 'bg-yellow-500/10 border-yellow-500/20';
-        return 'bg-red-500/10 border-red-500/20';
-    };
+function formatTimestamp(timestamp) {
+  if (!timestamp) return 'Unknown time'
 
-    // Generate a simple product name from ingredients
-    const getProductName = (ingredients) => {
-        if (!ingredients || ingredients.length === 0) return 'Unknown Product';
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) return 'Unknown time'
 
-        // Take first few ingredients to create a simple name
-        const firstIngredients = ingredients.slice(0, 2).map(ing => ing.name);
-        if (ingredients.length > 2) {
-            return `${firstIngredients.join(', ')} + ${ingredients.length - 2} more`;
-        }
-        return firstIngredients.join(', ');
-    };
+  const now = new Date()
+  const diffMs = now - date
+  const diffMins = Math.floor(diffMs / (1000 * 60))
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
 
-    const formatTimestamp = (timestamp) => {
-        if (!timestamp) return 'Unknown time';
+  if (diffMins < 1) return 'Just now'
+  if (diffMins < 60) return `${diffMins}m ago`
+  if (diffHours < 24) return `${diffHours}h ago`
+  return date.toLocaleDateString()
+}
 
-        try {
-            // Handle both string and Date objects
-            const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
+function HistoryItem({ scan, isSelected, onSelect }) {
+  const score = scan.health_score?.score ?? 0
+  const scoreColor = score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-yellow-500' : 'text-red-500'
+  const scoreBg = score >= 80 ? 'bg-emerald-500/10 border-emerald-500/20' : score >= 50 ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-red-500/10 border-red-500/20'
 
-            // Check if date is valid
-            if (isNaN(date.getTime())) return 'Unknown time';
+  const label = scan.ingredients?.slice(0, 2).map((ingredient) => ingredient.name).join(', ') || 'Unknown product'
+  const remainingCount = Math.max((scan.ingredients?.length || 0) - 2, 0)
 
-            const now = new Date();
-            const diffMs = now - date;
-            const diffMins = Math.floor(diffMs / (1000 * 60));
-            const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-
-            if (diffMins < 1) return 'Just now';
-            if (diffMins < 60) return `${diffMins}m ago`;
-            if (diffHours < 24) return `${diffHours}h ago`;
-
-            return date.toLocaleDateString();
-        } catch (e) {
-            return 'Unknown time';
-        }
-    };
-
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={clsx(
-                "p-4 rounded-xl border cursor-pointer transition-all duration-200 hover:border-primary-500/50",
-                isSelected
-                    ? "border-primary-500/50 bg-primary-50 dark:bg-primary-500/5"
-                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800"
-            )}
-            onClick={() => onSelect(scan)}
-        >
-            <div className="flex items-center justify-between">
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3 mb-2">
-                        <div className={clsx(
-                            "flex items-center justify-center w-10 h-10 rounded-full border text-sm font-bold",
-                            getScoreBgColor(scan.health_score?.score || 0)
-                        )}>
-                            <span className={getScoreColor(scan.health_score?.score || 0)}>
-                                {scan.health_score?.score || 0}
-                            </span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-slate-900 dark:text-slate-200 truncate">
-                                {getProductName(scan.ingredients)}
-                            </h4>
-                            <div className="flex items-center gap-2 mt-1">
-                                <Clock className="w-3 h-3 text-slate-500" />
-                                <span className="text-xs text-slate-500">
-                                    {formatTimestamp(scan.timestamp)}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 text-xs">
-                        <span className="text-slate-400">
-                            {scan.ingredients?.length || 0} ingredients
-                        </span>
-                        {scan.sugar_count > 0 && (
-                            <span className="text-orange-400">
-                                {scan.sugar_count} sugar{scan.sugar_count !== 1 ? 's' : ''}
-                            </span>
-                        )}
-                        {scan.banned_ingredients?.length > 0 && (
-                            <span className="text-red-400">
-                                {scan.banned_ingredients.length} warning{scan.banned_ingredients.length !== 1 ? 's' : ''}
-                            </span>
-                        )}
-                    </div>
-                </div>
-
-                <ChevronRight className={clsx(
-                    "w-5 h-5 transition-colors",
-                    isSelected ? "text-primary-400" : "text-slate-500"
-                )} />
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(scan)}
+      className={clsx(
+        'w-full rounded-2xl border p-4 text-left transition-all duration-200',
+        isSelected
+          ? 'border-primary-500/40 bg-primary-500/10'
+          : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-slate-600',
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-1 items-center gap-3">
+          <div className={clsx('flex h-11 w-11 items-center justify-center rounded-full border text-sm font-bold', scoreBg)}>
+            <span className={scoreColor}>{score}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <h4 className="truncate font-medium text-slate-900 dark:text-slate-100">
+              {label}
+              {remainingCount > 0 ? ` + ${remainingCount} more` : ''}
+            </h4>
+            <div className="mt-1 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <Clock className="h-3 w-3" />
+              <span>{formatTimestamp(scan.timestamp)}</span>
+              <span>•</span>
+              <span>{scan.analysis_source}</span>
             </div>
-        </motion.div>
-    );
+          </div>
+        </div>
+
+        <ChevronRight className={clsx('h-5 w-5', isSelected ? 'text-primary-500' : 'text-slate-400')} />
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <span>{scan.ingredients?.length || 0} ingredients</span>
+        <span>{scan.sugar_count || 0} sugars</span>
+        <span>{scan.banned_ingredients?.length || 0} conflicts</span>
+      </div>
+    </button>
+  )
 }
 
 export function ScanHistory({ onSelectScan, selectedScanId }) {
-    const [history, setHistory] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState(null);
+  const [history, setHistory] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-    useEffect(() => {
-        loadHistory();
-    }, []);
+  async function loadHistory() {
+    setIsLoading(true)
+    setError(null)
 
-    const loadHistory = async () => {
-        setIsLoading(true);
-        setError(null);
-
-        try {
-            const historyData = await getHistory();
-            setHistory(historyData || []);
-        } catch (err) {
-            console.error('Failed to load history:', err);
-            setError('Failed to load scan history');
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const handleSelectScan = (scan) => {
-        // Generate a simple ID for the scan if it doesn't have one
-        const scanId = scan.id || `scan_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        onSelectScan({ ...scan, id: scanId });
-    };
-
-    if (isLoading) {
-        return (
-            <Card className="p-6">
-                <div className="flex items-center gap-3 mb-6">
-                    <History className="w-6 h-6 text-primary-500" />
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
-                </div>
-                <div className="space-y-3">
-                    {[...Array(3)].map((_, i) => (
-                        <div key={i} className="animate-pulse">
-                            <div className="h-20 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-                        </div>
-                    ))}
-                </div>
-            </Card>
-        );
+    try {
+      const scans = await getHistory()
+      setHistory(scans || [])
+    } catch (loadError) {
+      console.error('Failed to load scan history:', loadError)
+      setError('Failed to load scan history.')
+    } finally {
+      setIsLoading(false)
     }
+  }
 
-    if (error) {
-        return (
-            <Card className="p-6">
-                <div className="flex items-center gap-3 mb-4">
-                    <History className="w-6 h-6 text-primary-500" />
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
-                </div>
-                <div className="text-center py-8">
-                    <XCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">{error}</p>
-                    <Button onClick={loadHistory} variant="outline" size="sm">
-                        Try Again
-                    </Button>
-                </div>
-            </Card>
-        );
-    }
+  useEffect(() => {
+    loadHistory()
+  }, [])
 
-    if (history.length === 0) {
-        return (
-            <Card className="p-6">
-                <div className="flex items-center gap-3 mb-6">
-                    <History className="w-6 h-6 text-primary-500" />
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
-                </div>
-                <div className="text-center py-8">
-                    <History className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto mb-4" />
-                    <p className="text-slate-600 dark:text-slate-400 mb-2">No scans yet</p>
-                    <p className="text-sm text-slate-500">
-                        Your recent ingredient analyses will appear here
-                    </p>
-                </div>
-            </Card>
-        );
-    }
-
+  if (isLoading) {
     return (
-        <Card className="p-6">
-            <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                    <History className="w-6 h-6 text-primary-500" />
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
-                </div>
-                <div className="flex items-center gap-2">
-                    <span className="text-sm text-slate-500">
-                        {history.length} scan{history.length !== 1 ? 's' : ''}
-                    </span>
-                    <Button
-                        onClick={loadHistory}
-                        variant="ghost"
-                        size="sm"
-                        className="p-2"
-                        disabled={isLoading}
-                        aria-label="Refresh history"
-                    >
-                        <RefreshCw className={clsx("w-4 h-4", isLoading && "animate-spin")} />
-                    </Button>
-                </div>
-            </div>
+      <Card className="p-6">
+        <div className="mb-6 flex items-center gap-3">
+          <History className="h-6 w-6 text-primary-500" />
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
+        </div>
+        <div className="space-y-3">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="h-20 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+          ))}
+        </div>
+      </Card>
+    )
+  }
 
-            <div className="space-y-3 max-h-96 overflow-y-auto">
-                {history.map((scan, index) => {
-                    const scanId = scan.id || `scan_${index}`;
-                    return (
-                        <HistoryItem
-                            key={scanId}
-                            scan={scan}
-                            onSelect={handleSelectScan}
-                            isSelected={selectedScanId === scanId}
-                        />
-                    );
-                })}
-            </div>
+  if (error) {
+    return (
+      <Card className="p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <History className="h-6 w-6 text-primary-500" />
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
+        </div>
+        <div className="py-8 text-center">
+          <XCircle className="mx-auto mb-4 h-12 w-12 text-red-500" />
+          <p className="mb-4 text-slate-500 dark:text-slate-400">{error}</p>
+          <Button onClick={loadHistory} variant="outline" size="sm">
+            Try Again
+          </Button>
+        </div>
+      </Card>
+    )
+  }
 
-            {history.length >= 10 && (
-                <div className="mt-4 pt-4 border-t border-slate-700">
-                    <p className="text-xs text-slate-500 text-center">
-                        Showing last 10 scans • History clears when session ends
-                    </p>
-                </div>
-            )}
-        </Card>
-    );
+  if (history.length === 0) {
+    return (
+      <Card className="p-6">
+        <div className="mb-6 flex items-center gap-3">
+          <History className="h-6 w-6 text-primary-500" />
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
+        </div>
+        <div className="py-8 text-center">
+          <History className="mx-auto mb-4 h-12 w-12 text-slate-400 dark:text-slate-600" />
+          <p className="text-slate-600 dark:text-slate-400">No persisted scans yet.</p>
+        </div>
+      </Card>
+    )
+  }
+
+  return (
+    <Card className="p-6">
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <History className="h-6 w-6 text-primary-500" />
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan History</h2>
+        </div>
+
+        <Button onClick={loadHistory} variant="ghost" size="sm" className="p-2" aria-label="Refresh history">
+          <RefreshCw className="h-4 w-4" />
+        </Button>
+      </div>
+
+      <div className="space-y-3">
+        {history.map((scan) => (
+          <HistoryItem
+            key={scan.id}
+            scan={scan}
+            isSelected={selectedScanId === scan.id}
+            onSelect={onSelectScan}
+          />
+        ))}
+      </div>
+    </Card>
+  )
 }

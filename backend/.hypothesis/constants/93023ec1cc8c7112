@@ -1,4 +1,0 @@
-# file: C:\Users\yashk\Documents\GitHub\DU_Hacks_5_0_Runtime_Rebels_Safe_Plate\backend\app\services\ingredient_parser.py
-# hypothesis_version: 6.150.3
-
-[',', '.,;:-', ';', '[*†‡§¶#]', '\\s*\\(\\s*\\)', '\\s*\\[\\s*\\]', '\\s*\\d+(\\.\\d+)?%?\\s*$', '\\s+', '\\s+and\\s+', '\\s{2,}', '^[^\\w\\s()]+$', '^\\d+$']

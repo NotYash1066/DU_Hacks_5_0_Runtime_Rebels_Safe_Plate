@@ -17,89 +17,70 @@ export const mockApiResponses = {
   analysisSuccess: {
     id: 'test-analysis-123',
     timestamp: '2024-01-01T12:00:00Z',
+    input_mode: 'text',
+    analysis_source: 'manual',
     ingredients: [
       {
         name: 'Sugar',
         category: 'red',
-        explanation: 'A simple carbohydrate that provides quick energy',
-        purpose: 'Sweetener and preservative',
-        health_impact: 'High consumption linked to obesity and diabetes',
+        description: 'A simple carbohydrate that provides quick energy.',
         confidence: 1.0,
+        is_sugar: true,
+        sugar_severity: 'high',
         source: 'database'
       },
       {
         name: 'Water',
         category: 'green',
-        explanation: 'Essential for life and hydration',
-        purpose: 'Base ingredient and solvent',
-        health_impact: 'No negative health effects',
+        description: 'Essential for life and hydration.',
         confidence: 1.0,
+        is_sugar: false,
+        sugar_severity: 'none',
         source: 'database'
       }
     ],
-    sugar_analysis: {
-      sugar_sources: ['Sugar'],
-      sugar_count: 1,
-      severity: 'low',
-      warning: null
-    },
-    allergen_analysis: {
-      violations: [],
-      warnings: [],
-      is_compatible: true
-    },
     health_score: {
       score: 75,
-      explanation: 'Moderate score due to added sugar content',
-      factors: ['Contains added sugar (-15 points)']
+      explanation: 'Moderate score due to added sugar content'
     },
-    source: 'manual'
+    sugar_count: 1,
+    banned_ingredients: [],
+    warnings: []
   },
 
   // Mock analysis with multiple issues
   analysisWithIssues: {
     id: 'test-analysis-456',
     timestamp: '2024-01-01T12:00:00Z',
+    input_mode: 'image',
+    analysis_source: 'ocr+gemini',
     ingredients: [
       {
         name: 'High Fructose Corn Syrup',
         category: 'red',
-        explanation: 'A processed sweetener made from corn',
-        purpose: 'Sweetener and preservative',
-        health_impact: 'Linked to obesity, diabetes, and metabolic issues',
+        description: 'A processed sweetener made from corn.',
         confidence: 1.0,
+        is_sugar: true,
+        sugar_severity: 'high',
         source: 'database'
       },
       {
         name: 'BHA',
         category: 'red',
-        explanation: 'Butylated hydroxyanisole, a synthetic antioxidant',
-        purpose: 'Preservative to prevent rancidity',
-        health_impact: 'Possible carcinogen, avoid when possible',
+        description: 'Butylated hydroxyanisole, a synthetic antioxidant.',
         confidence: 1.0,
+        is_sugar: false,
+        sugar_severity: 'none',
         source: 'database'
       }
     ],
-    sugar_analysis: {
-      sugar_sources: ['High Fructose Corn Syrup'],
-      sugar_count: 1,
-      severity: 'moderate',
-      warning: 'Contains processed sugar sources'
-    },
-    allergen_analysis: {
-      violations: [],
-      warnings: [],
-      is_compatible: true
-    },
     health_score: {
       score: 40,
-      explanation: 'Low score due to multiple harmful ingredients',
-      factors: [
-        'Contains High Fructose Corn Syrup (-15 points)',
-        'Contains BHA (-15 points)'
-      ]
+      explanation: 'Low score due to multiple harmful ingredients'
     },
-    source: 'ocr'
+    sugar_count: 1,
+    banned_ingredients: [],
+    warnings: ['Gemini corrected one or more unknown ingredients.']
   },
 
   // Mock API error response
@@ -141,9 +122,9 @@ export function createMockFetch(responses = {}) {
  */
 export function setupApiMocks() {
   const mockFetch = createMockFetch({
-    'POST http://localhost:8000/api/analyze': mockApiResponses.analysisSuccess,
-    'GET http://localhost:8000/api/history': { scans: [] },
-    'GET http://localhost:8000/': { message: 'Safe-Plate API is running' }
+    'POST /api/analyze': mockApiResponses.analysisSuccess,
+    'GET /api/history': [mockApiResponses.analysisSuccess],
+    'GET /health': { message: 'Safe Plate API is running', status: 'healthy', version: '2.0.0', services: {} }
   });
   
   global.fetch = mockFetch;
@@ -194,12 +175,12 @@ export const userPreferencesArbitrary = fc.record({
  */
 export const ingredientAnalysisArbitrary = fc.record({
   name: ingredientNameArbitrary,
-  category: fc.constantFrom('red', 'yellow', 'green'),
-  explanation: fc.string({ minLength: 10, maxLength: 200 }).filter(s => s.trim().length >= 10),
-  purpose: fc.string({ minLength: 5, maxLength: 100 }).filter(s => s.trim().length >= 5),
-  health_impact: fc.string({ minLength: 10, maxLength: 200 }).filter(s => s.trim().length >= 10),
+  category: fc.constantFrom('red', 'yellow', 'green', 'unknown'),
+  description: fc.string({ minLength: 10, maxLength: 200 }).filter(s => s.trim().length >= 10),
   confidence: fc.float({ min: Math.fround(0.1), max: Math.fround(1.0), noNaN: true }),
-  source: fc.constantFrom('database', 'gemini')
+  is_sugar: fc.boolean(),
+  sugar_severity: fc.constantFrom('none', 'low', 'medium', 'high'),
+  source: fc.constantFrom('database', 'gemini', 'heuristic')
 });
 
 /**
@@ -208,24 +189,16 @@ export const ingredientAnalysisArbitrary = fc.record({
 export const productAnalysisArbitrary = fc.record({
   id: fc.uuid(),
   timestamp: fc.integer({ min: 1577836800000, max: 1924992000000 }).map(ts => new Date(ts).toISOString()),
+  input_mode: fc.constantFrom('text', 'ingredients', 'image'),
+  analysis_source: fc.constantFrom('manual', 'model', 'model+gemini', 'ocr', 'ocr+gemini'),
   ingredients: fc.array(ingredientAnalysisArbitrary, { minLength: 1, maxLength: 15 }),
-  sugar_analysis: fc.record({
-    sugar_sources: fc.array(fc.string({ minLength: 3, maxLength: 30 }), { maxLength: 5 }),
-    sugar_count: fc.integer({ min: 0, max: 10 }),
-    severity: fc.constantFrom('low', 'moderate', 'high'),
-    warning: fc.option(fc.string({ minLength: 5, maxLength: 100 }))
-  }),
-  allergen_analysis: fc.record({
-    violations: fc.array(fc.string({ minLength: 3, maxLength: 30 }), { maxLength: 3 }),
-    warnings: fc.array(fc.string({ minLength: 3, maxLength: 30 }), { maxLength: 3 }),
-    is_compatible: fc.boolean()
-  }),
   health_score: fc.record({
     score: fc.integer({ min: 0, max: 100 }),
-    explanation: fc.string({ minLength: 10, maxLength: 200 }).filter(s => s.trim().length >= 10),
-    factors: fc.array(fc.string({ minLength: 5, maxLength: 50 }), { maxLength: 10 })
+    explanation: fc.string({ minLength: 10, maxLength: 200 }).filter(s => s.trim().length >= 10)
   }),
-  source: fc.constantFrom('ocr', 'manual')
+  sugar_count: fc.integer({ min: 0, max: 10 }),
+  banned_ingredients: fc.array(fc.string({ minLength: 3, maxLength: 30 }), { maxLength: 5 }),
+  warnings: fc.array(fc.string({ minLength: 3, maxLength: 80 }), { maxLength: 4 })
 });
 
 // ============================================================================

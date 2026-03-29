@@ -2,12 +2,14 @@ fastapi
 uvicorn[standard]
 python-dotenv
 pydantic
+sqlalchemy
 google-generativeai
 pytesseract
 Pillow
 opencv-python
 pytest
 hypothesis
+httpx
 torch
 torchvision
 numpy

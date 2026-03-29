@@ -1,0 +1,12 @@
+.git
+.gitignore
+**/__pycache__
+**/.pytest_cache
+**/.hypothesis
+**/node_modules
+**/dist
+**/.DS_Store
+outputs
+figures
+docs/paper
+docs/srs
